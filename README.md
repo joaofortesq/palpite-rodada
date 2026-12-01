@@ -7,7 +7,9 @@ Jogo gratuito de palpites para a 38ª rodada do Brasileirão 2026, sem apostas. 
 - **Ranking:** ranking geral e ligas privadas com código de convite (`?liga=CODIGO`).
 - **Admin (`/#admin`):** lançamento dos placares ao vivo; os pontos atualizam para todo mundo.
 
-Pontuação: 10 pontos para placar exato, 7 para vencedor ou empate com o saldo certo, 5 só para o vencedor ou empate. No ranking, o empate é decidido pelo número de placares exatos.
+Pontuação: 10 pontos para placar exato, 7 para vencedor ou empate com o saldo certo, 5 só para o vencedor ou empate. Pela tabela final que os seus placares formam, vale +2 por time na posição exata e +10 por time que você mandou para o 17º ou 18º lugar e caiu mesmo; esses pontos valem para quem palpitou nos 10 jogos e entram quando a rodada termina. No ranking, o empate é decidido pelo número de placares exatos.
+
+**Placar ao vivo automático:** o próprio banco consulta o placar público da ESPN a cada minuto durante a rodada (pg_cron + pg_net, veja `supabase/002_ao_vivo_e_posicoes.sql`). Se o admin corrigir um jogo à mão em `/#admin`, aquele jogo passa para o modo manual e o automático deixa de mexer nele, até alguém clicar em "Voltar ao automático".
 
 ## Rodar localmente
 
@@ -20,7 +22,7 @@ Sem `config.js` preenchido, o app roda em **modo local**: palpites e ranking fic
 ## Ligar o backend (Supabase)
 
 1. Crie um projeto no Supabase.
-2. No SQL Editor, rode `supabase/schema.sql` e depois `supabase/seed.sql`.
+2. No SQL Editor, rode `supabase/schema.sql`, depois `supabase/seed.sql` e depois `supabase/002_ao_vivo_e_posicoes.sql`.
 3. Defina a chave de admin:
    `insert into public.admin (id, chave_hash) values (1, public._hash('SUA-CHAVE')) on conflict (id) do update set chave_hash = excluded.chave_hash;`
 4. Preencha `config.js` com a URL do projeto e a chave publicável (anon).
@@ -45,4 +47,4 @@ Use `?agora=2026-12-03T01:10:00Z` para ver a tela depois que os jogos começam.
 
 ## Dados
 
-A classificação após a 37ª rodada está em `app.js` (`TABELA`) e foi tirada da imprensa esportiva. Vitórias e saldo de gols só foram confirmados para Flamengo, Palmeiras, Cruzeiro, Internacional e Grêmio. Confira na tabela oficial da CBF antes de divulgar.
+A classificação após a 37ª rodada (pontos, vitórias, saldo e gols pró) veio da ESPN em 01/12/2026 e está em `app.js` (`TABELA`) e na tabela `base` do banco. O desempate segue vitórias, saldo e gols marcados; confronto direto não é considerado.

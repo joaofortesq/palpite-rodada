@@ -2,9 +2,6 @@
 'use strict';
 
 /* ── Dados da rodada ───────────────────────────────────────────────────────
-   Classificação após a 37ª rodada (imprensa esportiva, 30/11 e 01/12/2026).
-   v = vitórias e sg = saldo só onde foram confirmados; null = não confirmado.
-   A ordem da lista já reflete os critérios de desempate atuais.
    c = [cor base, cor do detalhe, segunda cor do detalhe], p = padrão da camisa. */
 const TEAMS = {
   FLA: { n: 'Flamengo',      c: ['#c8102e', '#111111'], p: 'hoops' },
@@ -29,12 +26,12 @@ const TEAMS = {
   CHA: { n: 'Chapecoense',   c: ['#0a7a3b', '#ffffff'], p: 'solid' },
 };
 
-const TABELA = [
-  ['FLA', 81, 24, 43], ['PAL', 74, 21, 35], ['CRU', 69, 21, 10], ['FLU', 63, null, null],
-  ['CAP', 57, null, null], ['BAH', 57, null, null], ['SAN', 53, null, null], ['CAM', 52, null, null],
-  ['RBB', 50, null, null], ['VAS', 50, null, null], ['SAO', 48, null, null], ['CFC', 46, null, null],
-  ['VIT', 44, null, null], ['COR', 44, null, null], ['MIR', 44, null, null], ['BOT', 43, null, null],
-  ['INT', 41, 10, -7], ['GRE', 41, 10, -9], ['REM', 32, null, null], ['CHA', 24, null, null],
+const TABELA = [ // [sigla, pontos, vitórias, saldo, gols pró] após a 37ª rodada (ESPN, 01/12/2026)
+  ['FLA', 81, 24, 43, 76], ['PAL', 74, 21, 35, 64], ['CRU', 69, 21, 10, 60], ['FLU', 63, 18, 14, 57],
+  ['CAP', 57, 16, 6, 56], ['BAH', 57, 15, 5, 52], ['SAN', 53, 14, 1, 54], ['CAM', 52, 14, 2, 45],
+  ['RBB', 50, 14, 4, 46], ['VAS', 50, 14, -3, 49], ['SAO', 48, 13, 1, 43], ['CFC', 46, 12, -11, 43],
+  ['VIT', 44, 12, -13, 44], ['COR', 44, 11, 0, 44], ['MIR', 44, 11, -7, 42], ['BOT', 43, 11, -12, 48],
+  ['INT', 41, 10, -7, 42], ['GRE', 41, 10, -9, 41], ['REM', 32, 7, -22, 42], ['CHA', 24, 5, -37, 37],
 ];
 const JA_CAIRAM = ['REM', 'CHA'];
 
@@ -119,9 +116,10 @@ const API = REMOTO ? (() => {
   const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw new Error(error.message); return data; };
   return {
     async jogos() {
-      const { data, error } = await sb.from('jogos').select('id,mandante,visitante,estadio,inicio,gols_m,gols_v,status').order('id');
+      let { data, error } = await sb.from('jogos').select('id,mandante,visitante,estadio,inicio,gols_m,gols_v,status,manual,atualizado_em').order('id');
+      if (error) ({ data, error } = await sb.from('jogos').select('id,mandante,visitante,estadio,inicio,gols_m,gols_v,status').order('id')); // antes da atualização 002
       if (error) throw new Error(error.message);
-      return data.map((r) => ({ id: r.id, inicio: r.inicio, gm: r.gols_m, gv: r.gols_v, status: r.status, m: r.mandante, v: r.visitante, est: r.estadio }));
+      return data.map((r) => ({ id: r.id, inicio: r.inicio, gm: r.gols_m, gv: r.gols_v, status: r.status, m: r.mandante, v: r.visitante, est: r.estadio, manual: r.manual, at: r.atualizado_em }));
     },
     criar: (apelido) => rpc('criar_jogador', { p_apelido: apelido }),
     entrarChave: async (token) => { const r = await rpc('entrar_com_chave', { p_token: token }); if (r && r.erro) throw new Error(r.erro); return r; },
@@ -134,6 +132,8 @@ const API = REMOTO ? (() => {
     verLiga: (c) => rpc('ver_liga', { p_codigo: c }),
     minhasLigas: (token) => rpc('minhas_ligas', { p_token: token }),
     checarAdmin: (k) => rpc('checar_admin', { p_chave: k }),
+    statusPlacar: () => rpc('status_placar', {}),
+    automatico: async (k, id) => { const r = await rpc('voltar_automatico', { p_chave: k, p_jogo: id }); if (r !== 'ok') throw new Error(r || 'erro'); },
     resultado: async (k, id, m, v, st) => { const r = await rpc('definir_resultado', { p_chave: k, p_jogo: id, p_m: m, p_v: v, p_status: st }); if (r !== 'ok') throw new Error(r || 'erro'); },
   };
 })() : {
@@ -154,13 +154,16 @@ const API = REMOTO ? (() => {
     if (!S.me) return [];
     let p = 0, ex = 0, ac = 0, n = 0;
     S.jogos.forEach((j) => { const k = S.picks[j.id]; if (!k) return; n++; if (j.status === 'agendado') return; const x = pontos(k[0], k[1], j.gm, j.gv); p += x; if (x === 10) ex++; if (x >= 5) ac++; });
-    return [{ jogador_id: S.me.id, apelido: S.me.apelido, pontos: p, exatos: ex, acertos: ac, palpites: n }];
+    const pp = pontosPosicao();
+    return [{ jogador_id: S.me.id, apelido: S.me.apelido, pontos: p + pp.pts, exatos: ex, acertos: ac, palpites: n, pts_placar: p, pts_posicao: pp.pts, posicoes: pp.posicoes, caem: pp.caem }];
   },
   async criarLiga() { throw new Error('modo_local'); },
   async entrarLiga() { throw new Error('modo_local'); },
   async verLiga() { return null; },
   async minhasLigas() { return []; },
   async checarAdmin(k) { return k === 'local'; },
+  async statusPlacar() { return null; },
+  async automatico(_k, id) { const r = ls.get('pr_local_res', {}); delete r[id]; ls.set('pr_local_res', r); },
   async resultado(_k, id, m, v, st) { const r = ls.get('pr_local_res', {}); r[id] = [m, v, st]; ls.set('pr_local_res', r); },
 };
 
@@ -186,6 +189,7 @@ const S = {
   saving: false,
   savedAt: null,
   saveErr: '',
+  placar: null,
   admin: (() => { try { return sessionStorage.getItem('pr_admin') || ''; } catch { return ''; } })(),
 };
 const stakeOf = (id) => JOGOS_BASE.find((j) => j.id === id) || {};
@@ -196,7 +200,7 @@ const nPicks = () => Object.keys(S.picks).length;
 
 /* ── Simulação da tabela ─────────────────────────────────────────────────── */
 function simular(fonte) {
-  const rows = TABELA.map(([s, p, v, sg], i) => ({ s, p, j: 37, v, sg, o: i }));
+  const rows = TABELA.map(([s, p, v, sg, gp], i) => ({ s, p, j: 37, v, sg, gp, o: i }));
   const by = Object.fromEntries(rows.map((r) => [r.s, r]));
   let faltam = 0;
   S.jogos.forEach((j) => {
@@ -208,16 +212,20 @@ function simular(fonte) {
     if (!a || !b) return;
     a.j++; b.j++;
     const d = gm - gv;
-    if (d > 0) { a.p += 3; if (a.v != null) a.v++; } else if (d < 0) { b.p += 3; if (b.v != null) b.v++; } else { a.p++; b.p++; }
-    if (a.sg != null) a.sg += d;
-    if (b.sg != null) b.sg -= d;
+    if (d > 0) { a.p += 3; a.v++; } else if (d < 0) { b.p += 3; b.v++; } else { a.p++; b.p++; }
+    a.sg += d; b.sg -= d; a.gp += gm; b.gp += gv;
   });
-  rows.sort((x, y) => (y.p - x.p)
-    || (x.v != null && y.v != null ? y.v - x.v : 0)
-    || (x.sg != null && y.sg != null ? y.sg - x.sg : 0)
-    || x.o - y.o);
+  rows.sort((x, y) => (y.p - x.p) || (y.v - x.v) || (y.sg - x.sg) || (y.gp - x.gp) || (x.o - y.o));
   rows.forEach((r, i) => { r.pos = i + 1; r.mv = r.o - i; });
   return { rows, faltam };
+}
+const rodadaEncerrada = () => S.jogos.length === 10 && S.jogos.every((j) => j.status === 'encerrado' && j.gm != null);
+function pontosPosicao() {
+  if (!rodadaEncerrada() || nPicks() < 10) return { pts: 0, posicoes: 0, caem: 0, ok: false };
+  const real = Object.fromEntries(simular('real').rows.map((r) => [r.s, r.pos]));
+  let posicoes = 0, caem = 0;
+  simular('meus').rows.forEach((r) => { if (real[r.s] === r.pos) posicoes++; if (r.pos >= 17 && r.pos <= 18 && real[r.s] >= 17 && real[r.s] <= 18) caem++; });
+  return { pts: posicoes * 2 + caem * 10, posicoes, caem, ok: true, real };
 }
 const fonteTopo = () => (temResultado() ? 'real' : nPicks() ? 'meus' : 'atual');
 
@@ -230,7 +238,7 @@ function drawLadder() {
   const fonte = fonteTopo();
   const { rows } = simular(fonte);
   const zona = rows.slice(12, 18);
-  $('#ladderCap').textContent = fonte === 'real' ? 'Com os placares de agora' : fonte === 'meus' ? `Com seus palpites (${nPicks()} de 10)` : 'Antes da rodada';
+  $('#ladderCap').textContent = fonte === 'real' ? (rodadaEncerrada() ? 'Tabela final' : 'Com os placares de agora') : fonte === 'meus' ? `Com seus palpites (${nPicks()} de 10)` : 'Antes da rodada';
   const lo = Math.min(...zona.map((r) => r.p)) - 1;
   const hi = Math.max(...zona.map((r) => r.p)) + 1;
   const L = 8, R = 8, axisY = H - 28;
@@ -324,14 +332,20 @@ function renderPalpites() {
   $('#v-palpites').innerHTML = `
     <div class="head">
       <h2>${fechado ? 'Seus palpites' : 'Seus placares'}</h2>
-      <p>${temResultado() ? `Você soma <b class="num">${pts} pontos</b> na rodada.` : fechado ? 'Os palpites fecharam às 21h30.' : 'Use as setas para marcar os gols de cada time. Tudo é salvo sozinho.'}</p>
+      <p>${temResultado() ? `Você soma <b class="num">${pts + pontosPosicao().pts} pontos</b> na rodada${pontosPosicao().pts ? `, ${pontosPosicao().pts} deles pela tabela` : ''}.` : fechado ? 'Os palpites fecharam às 21h30.' : 'Use as setas para marcar os gols de cada time. Tudo é salvo sozinho.'}${fechado && S.placar && S.placar.ultimo_ok && !rodadaEncerrada() ? `<br><span class="auto">Placar automático, conferido às ${new Date(S.placar.ultimo_ok).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''}</p>
     </div>
     <div class="sheet">${S.jogos.map((j) => fixture(j)).join('')}</div>
-    <div class="how" aria-label="Como pontua">
+    <h3 class="how-t">Como pontua</h3>
+    <div class="how" aria-label="Pontos por jogo">
       <div><span class="big y">10</span><p>Placar exato</p></div>
       <div><span class="big">7</span><p>Vencedor ou empate, com o saldo certo. Ex.: palpite 2×0, deu 3×1</p></div>
       <div><span class="big">5</span><p>Só o vencedor ou o empate</p></div>
-      <div><span class="big">0</span><p>Errou o resultado. Desempate no ranking: mais placares exatos</p></div>
+      <div><span class="big">0</span><p>Errou o resultado</p></div>
+    </div>
+    <div class="how how2" aria-label="Pontos pela tabela final">
+      <div><span class="big">+2</span><p>Por time na posição exata da tabela final que seus placares formam</p></div>
+      <div><span class="big y">+10</span><p>Por time que você mandou para o 17º ou 18º lugar e caiu mesmo</p></div>
+      <div class="wide"><p>Os pontos de tabela valem para quem palpitar nos 10 jogos e entram quando a rodada termina. Empate no ranking: mais placares exatos.</p></div>
     </div>
     ${REMOTO ? '' : '<p class="note">Modo local: os palpites ficam só neste aparelho e o ranking mostra só você.</p>'}`;
 }
@@ -362,6 +376,7 @@ function renderDock() {
 function renderTabela() {
   const real = temResultado();
   if (S.modoTabela === 'real' && !real) S.modoTabela = 'meus';
+  if (rodadaEncerrada() && !S.modoEscolhido) S.modoTabela = 'real';
   const { rows, faltam } = simular(S.modoTabela);
   const caem = rows.filter((r) => r.pos >= 17 && !JA_CAIRAM.includes(r.s)).map((r) => `<span class="r">${esc(nome(r.s))}</span>`).join(' e ');
   let finding;
@@ -371,6 +386,11 @@ function renderTabela() {
   else finding = `${S.modoTabela === 'meus' ? 'Pelos seus palpites' : 'Fim de campeonato'}: caem ${caem}.`;
   const sub = S.modoTabela === 'atual' ? 'Classificação após a 37ª rodada.' : faltam > 0 ? `Faltam ${faltam} ${faltam === 1 ? 'jogo' : 'jogos'} para fechar a conta.` : 'Remo e Chapecoense já estavam rebaixados.';
   const b = (k, t) => `<button type="button" data-modo="${k}" aria-pressed="${S.modoTabela === k}">${t}</button>`;
+  const pp = pontosPosicao();
+  const meusPos = pp.ok ? Object.fromEntries(simular('meus').rows.map((r) => [r.s, r.pos])) : null;
+  const bloco = pp.ok
+    ? `<div class="score-pos"><span class="big y">+${pp.pts}</span><p>Você acertou a posição de ${pp.posicoes} ${pp.posicoes === 1 ? 'time' : 'times'} e ${pp.caem} de 2 rebaixados.</p></div>`
+    : `<p class="note" style="margin:0">Cada time na posição exata vale 2 pontos, e acertar quem cai vale 10 por time.${nPicks() < 10 ? ' Palpite nos 10 jogos para concorrer.' : ''}</p>`;
   $('#v-tabela').innerHTML = `
     <div class="head"><h2>Como termina</h2></div>
     <div class="two">
@@ -383,17 +403,19 @@ function renderTabela() {
             <td class="l"><span class="tt">${kit(r.s, 24)}${esc(nome(r.s))}${r.pos === 1 && r.s === 'FLA' ? '<span class="badge c">Campeão</span>' : ''}${JA_CAIRAM.includes(r.s) ? '<span class="badge b">Rebaixado</span>' : ''}</span></td>
             <td class="p num">${r.p}</td><td class="num">${r.j}</td>
             <td class="num hide-s">${r.v ?? '–'}</td><td class="num hide-s">${r.sg == null ? '–' : (r.sg > 0 ? '+' : '') + r.sg}</td>
-            <td>${mv}</td></tr>`;
+            <td>${pp.ok && S.modoTabela === 'real' && meusPos[r.s] === r.pos ? '<span class="hit" title="Você acertou esta posição">✓</span>' : mv}</td></tr>`;
         }).join('')}</tbody>
       </table></div>
       <aside class="aside">
-        <div class="seg" role="group" aria-label="Fonte da tabela">${b('meus', 'Meus palpites')}${real ? b('real', 'Placares reais') : ''}${b('atual', 'Antes da rodada')}</div>
+        <div class="seg" role="group" aria-label="Fonte da tabela">${b('meus', 'Meus palpites')}${real ? b('real', rodadaEncerrada() ? 'Resultado' : 'Ao vivo') : ''}${b('atual', 'Antes')}</div>
         <p class="finding">${finding}</p>
         <p class="note" style="margin:0">${sub}</p>
+        ${bloco}
         <div class="legend">
           <span><i style="background:var(--red-tint);box-shadow:inset 3px 0 0 var(--red)"></i>Zona de rebaixamento, 4 times</span>
           <span><i style="background:var(--yellow)"></i>Flamengo já é campeão</span>
-          <span>Desempate: vitórias, depois saldo de gols. Onde esses números não foram confirmados, vale a ordem atual.</span>
+          ${pp.ok ? '<span><span class="hit">✓</span>Posição que você acertou</span>' : ''}
+          <span>Desempate: vitórias, saldo de gols e gols marcados.</span>
         </div>
       </aside>
     </div>`;
@@ -414,7 +436,7 @@ function renderRanking() {
       const eu = S.me && r.jogador_id === S.me.id;
       return `<li class="${eu ? 'me' : ''}${pos <= 3 ? ' podium' : ''}">
         <span class="rk num">${pos}</span>
-        <span class="nm">${esc(r.apelido)}${eu ? ' <span class="sub" style="display:inline">· você</span>' : ''}<span class="sub">${r.exatos} ${r.exatos === 1 ? 'placar exato' : 'placares exatos'} · ${r.acertos} ${r.acertos === 1 ? 'acerto' : 'acertos'}</span></span>
+        <span class="nm">${esc(r.apelido)}${eu ? ' <span class="sub" style="display:inline">· você</span>' : ''}<span class="sub">${r.exatos} ${r.exatos === 1 ? 'placar exato' : 'placares exatos'} · ${r.acertos} ${r.acertos === 1 ? 'acerto' : 'acertos'}${r.pts_posicao ? ` · ${r.pts_posicao} pts de tabela` : ''}</span></span>
         <span class="sc num">${r.pontos}<small>pts</small></span></li>`;
     }).join('')}</ol>`;
   }
@@ -461,16 +483,19 @@ function renderAdmin() {
       <div class="inline"><input class="inp" id="admKey" type="password" autocomplete="current-password" aria-label="Chave de admin"><button class="btn">Entrar</button></div><p class="msg" id="admMsg"></p></form>`;
     return;
   }
+  const sp = S.placar;
   el.innerHTML = `<div class="head"><h2>Placares</h2><button class="link" type="button" data-do="admsair">Sair do admin</button></div>
+    <p class="note">Os placares entram sozinhos pela ESPN, conferidos a cada minuto durante a rodada${sp && sp.ultimo_ok ? `. Última leitura às ${new Date(sp.ultimo_ok).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}${sp && sp.erro ? '. A última leitura falhou; ela tenta de novo sozinha' : ''}. Salvar um placar aqui trava aquele jogo no modo manual.</p>
     <div class="adm" style="margin-top:18px">${S.jogos.map((j) => `
       <form class="fRes" data-id="${j.id}">
-        <div class="tt">${kit(j.m, 24)} ${esc(nome(j.m))} × ${esc(nome(j.v))} ${kit(j.v, 24)}</div>
+        <div class="tt">${kit(j.m, 24)} ${esc(nome(j.m))} × ${esc(nome(j.v))} ${kit(j.v, 24)} <span class="small">${j.manual ? 'manual' : 'automático'}</span></div>
         <div class="inputs">
           <input class="inp num" name="m" type="number" min="0" max="30" inputmode="numeric" value="${j.gm ?? ''}" aria-label="Gols ${esc(nome(j.m))}">
           <span>×</span>
           <input class="inp num" name="v" type="number" min="0" max="30" inputmode="numeric" value="${j.gv ?? ''}" aria-label="Gols ${esc(nome(j.v))}">
           <select class="inp" name="st" aria-label="Situação">${[['agendado', 'Agendado'], ['ao_vivo', 'Ao vivo'], ['encerrado', 'Encerrado']].map(([v, t]) => `<option value="${v}"${j.status === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
           <button class="btn">Salvar</button>
+          ${j.manual ? `<button class="btn q" type="button" data-auto="${j.id}">Voltar ao automático</button>` : ''}
         </div>
         <p class="msg" style="grid-column:1/-1;margin:0"></p>
       </form>`).join('')}</div>`;
@@ -491,6 +516,7 @@ function render() {
   if (S.tab === 'admin') renderAdmin();
   renderDock();
   drawLadder();
+  tick();
   const who = $('#who');
   who.hidden = !S.me;
   if (S.me) who.innerHTML = `<span class="avatar" aria-hidden="true">${esc(S.me.apelido.trim().charAt(0).toUpperCase())}</span><b>${esc(S.me.apelido)}</b>`;
@@ -610,6 +636,7 @@ async function carregarRanking() {
 async function carregarJogos() {
   try { const js = await API.jogos(); if (js && js.length) S.jogos = js; } catch {}
   try { const r = await API.resumo(); S.resumo = Object.fromEntries((r || []).map((x) => [x.jogo_id, x])); } catch {}
+  if (algumTravado()) { try { S.placar = await API.statusPlacar(); } catch {} }
 }
 
 function copiar(texto, btn) {
@@ -630,9 +657,14 @@ document.addEventListener('click', (ev) => {
   }
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.act) return mudarPlacar(+t.dataset.j, +t.dataset.s, t.dataset.act === 'inc' ? 1 : -1);
-  if (t.dataset.modo) { S.modoTabela = t.dataset.modo; return renderTabela(); }
+  if (t.dataset.modo) { S.modoTabela = t.dataset.modo; S.modoEscolhido = true; return renderTabela(); }
   if (t.dataset.liga !== undefined) { S.rkLiga = t.dataset.liga; ls.set('pr_rk_liga', S.rkLiga); S.ranking = null; renderRanking(); return carregarRanking(); }
   if (t.dataset.copy) return copiar(t.dataset.copy, t);
+  if (t.dataset.auto) {
+    t.disabled = true;
+    API.automatico(S.admin, +t.dataset.auto).then(carregarJogos).then(renderAdmin).catch((e) => { t.disabled = false; const m = t.closest('form').querySelector('.msg'); m.textContent = msgErro(e); m.className = 'msg err'; });
+    return;
+  }
   switch (t.dataset.do) {
     case 'entrar': return modalApelido();
     case 'modal-chave': return modalChave();
@@ -712,6 +744,7 @@ async function atualizar() {
   if (S.tab === 'palpites') renderPalpites();
   else if (S.tab === 'tabela') renderTabela();
   else if (S.tab === 'ranking') carregarRanking();
+  else if (S.tab === 'admin') renderAdmin();
   renderDock();
   drawLadder();
 }
@@ -738,7 +771,7 @@ async function iniciar() {
   render();
   if (S.me && S.dirty.size) salvar();
   setInterval(tick, 15000);
-  setInterval(() => { if (!document.hidden && (algumTravado() || S.tab !== 'palpites')) atualizar(); }, 30000);
+  setInterval(() => { if (!document.hidden && (algumTravado() || S.tab !== 'palpites')) atualizar(); }, 20000);
 }
 
 iniciar();
