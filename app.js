@@ -34,6 +34,10 @@ const TABELA = [ // [sigla, pontos, vitórias, saldo, gols pró] após a 37ª ro
   ['INT', 41, 10, -7, 42], ['GRE', 41, 10, -9, 41], ['REM', 32, 7, -22, 42], ['CHA', 24, 5, -37, 37],
 ];
 const JA_CAIRAM = ['REM', 'CHA'];
+// posições que nenhum resultado da última rodada muda (cada time soma de 0 a 3 pontos)
+const DEFINIDOS = new Set(TABELA.filter(([, p]) => 1 + TABELA.filter((k) => k[1] > p + 3).length === 20 - TABELA.filter((j) => j[1] + 3 < p).length).map((t) => t[0]));
+const posDefinidas = () => TABELA.map((t, i) => (DEFINIDOS.has(t[0]) ? i + 1 : null)).filter(Boolean);
+const faixaDefinidas = () => { const ps = posDefinidas(); const alto = ps.filter((x) => x <= 10), baixo = ps.filter((x) => x > 10); const f = (a) => (a.length > 1 ? `${a[0]}º ao ${a[a.length - 1]}º` : `${a[0]}º`); return [alto.length ? f(alto) : '', baixo.length ? baixo.map((x) => x + 'º').join(' e ') : ''].filter(Boolean).join(', '); };
 
 const INICIO = '2026-12-03T00:30:00Z'; // quarta 2/12, 21h30 de Brasília
 const JOGOS_BASE = [
@@ -224,7 +228,7 @@ function pontosPosicao() {
   if (!rodadaEncerrada() || nPicks() < 10) return { pts: 0, posicoes: 0, caem: 0, ok: false };
   const real = Object.fromEntries(simular('real').rows.map((r) => [r.s, r.pos]));
   let posicoes = 0, caem = 0;
-  simular('meus').rows.forEach((r) => { if (real[r.s] === r.pos) posicoes++; if (r.pos >= 17 && r.pos <= 18 && real[r.s] >= 17 && real[r.s] <= 18) caem++; });
+  simular('meus').rows.forEach((r) => { if (real[r.s] === r.pos && !DEFINIDOS.has(r.s)) posicoes++; if (r.pos >= 17 && r.pos <= 18 && real[r.s] >= 17 && real[r.s] <= 18) caem++; });
   return { pts: posicoes * 2 + caem * 10, posicoes, caem, ok: true, real };
 }
 const fonteTopo = () => (temResultado() ? 'real' : nPicks() ? 'meus' : 'atual');
@@ -326,6 +330,30 @@ function fixture(j, flip = -1) {
   </article>`;
 }
 
+function minhaTabela() {
+  const n = nPicks();
+  const { rows } = simular('meus');
+  const fim = pontosPosicao();
+  const real = fim.ok ? fim.real : null;
+  const caem = rows.filter((r) => r.pos >= 17 && r.pos <= 18).map((r) => esc(nome(r.s))).join(' e ');
+  const linha = (r) => {
+    const def = DEFINIDOS.has(r.s);
+    const hit = real && real[r.s] === r.pos && !def;
+    const mv = n === 0 || r.mv === 0 ? '<span></span>' : r.mv > 0 ? `<span class="mv up">▲${r.mv}</span>` : `<span class="mv dn">▼${-r.mv}</span>`;
+    return `<li class="${r.pos >= 17 ? 'z' : ''}${def ? ' def' : ''}">
+      <span class="mp num">${r.pos}</span>${kit(r.s, 22)}<span class="mn">${esc(nome(r.s))}</span>
+      ${def ? '<span class="lock" title="Posição já definida, não vale ponto">definido</span>' : hit ? '<span class="hit" title="Acertou">✓</span>' : real ? `<span class="miss" title="Terminou em ${real[r.s]}º">${real[r.s]}º</span>` : mv}
+      <span class="mpts num">${r.p}</span></li>`;
+  };
+  return `<div class="minha-head">
+      <div><h3 id="minhaT">Sua tabela final</h3>
+      <p>${n === 0 ? 'Marque os placares e veja aqui como o campeonato termina.' : fim.ok ? `Você acertou ${fim.posicoes} ${fim.posicoes === 1 ? 'posição' : 'posições'} e ${fim.caem} de 2 rebaixados: <b>+${fim.pts} pts</b>.` : `${n < 10 ? `Com ${n} de 10 placares, c` : 'C'}aem <b class="r">${caem}</b>.${n < 10 ? ' Jogos sem palpite contam como não disputados.' : ''}`}</p></div>
+      <button class="btn${n ? ' y' : ''}" type="button" data-do="card" ${n ? '' : 'disabled'}>Postar minha tabela</button>
+    </div>
+    <ol class="mini">${rows.map(linha).join('')}</ol>
+    <p class="note" style="margin-top:12px">Posições ${faixaDefinidas()} já estão definidas e não valem ponto.</p>`;
+}
+
 function renderPalpites() {
   const fechado = algumTravado();
   const pts = S.jogos.reduce((a, j) => { const k = S.picks[j.id]; return a + (k && j.status !== 'agendado' ? pontos(k[0], k[1], j.gm, j.gv) : 0); }, 0);
@@ -335,6 +363,7 @@ function renderPalpites() {
       <p>${temResultado() ? `Você soma <b class="num">${pts + pontosPosicao().pts} pontos</b> na rodada${pontosPosicao().pts ? `, ${pontosPosicao().pts} deles pela tabela` : ''}.` : fechado ? 'Os palpites fecharam às 21h30.' : 'Use as setas para marcar os gols de cada time. Tudo é salvo sozinho.'}${fechado && S.placar && S.placar.ultimo_ok && !rodadaEncerrada() ? `<br><span class="auto">Placar automático, conferido às ${new Date(S.placar.ultimo_ok).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''}</p>
     </div>
     <div class="sheet">${S.jogos.map((j) => fixture(j)).join('')}</div>
+    <section class="minha" id="minha" aria-labelledby="minhaT">${minhaTabela()}</section>
     <h3 class="how-t">Como pontua</h3>
     <div class="how" aria-label="Pontos por jogo">
       <div><span class="big y">10</span><p>Placar exato</p></div>
@@ -343,7 +372,7 @@ function renderPalpites() {
       <div><span class="big">0</span><p>Errou o resultado</p></div>
     </div>
     <div class="how how2" aria-label="Pontos pela tabela final">
-      <div><span class="big">+2</span><p>Por time na posição exata da tabela final que seus placares formam</p></div>
+      <div><span class="big">+2</span><p>Por time na posição exata da tabela final que seus placares formam. Não valem as posições já definidas (${faixaDefinidas()})</p></div>
       <div><span class="big y">+10</span><p>Por time que você mandou para o 17º ou 18º lugar e caiu mesmo</p></div>
       <div class="wide"><p>Os pontos de tabela valem para quem palpitar nos 10 jogos e entram quando a rodada termina. Empate no ranking: mais placares exatos.</p></div>
     </div>
@@ -390,7 +419,7 @@ function renderTabela() {
   const meusPos = pp.ok ? Object.fromEntries(simular('meus').rows.map((r) => [r.s, r.pos])) : null;
   const bloco = pp.ok
     ? `<div class="score-pos"><span class="big y">+${pp.pts}</span><p>Você acertou a posição de ${pp.posicoes} ${pp.posicoes === 1 ? 'time' : 'times'} e ${pp.caem} de 2 rebaixados.</p></div>`
-    : `<p class="note" style="margin:0">Cada time na posição exata vale 2 pontos, e acertar quem cai vale 10 por time.${nPicks() < 10 ? ' Palpite nos 10 jogos para concorrer.' : ''}</p>`;
+    : `<p class="note" style="margin:0">Cada time na posição exata vale 2 pontos, menos as posições já definidas (${faixaDefinidas()}). Acertar quem cai vale 10 por time.${nPicks() < 10 ? ' Palpite nos 10 jogos para concorrer.' : ''}</p>`;
   $('#v-tabela').innerHTML = `
     <div class="head"><h2>Como termina</h2></div>
     <div class="two">
@@ -403,7 +432,7 @@ function renderTabela() {
             <td class="l"><span class="tt">${kit(r.s, 24)}${esc(nome(r.s))}${r.pos === 1 && r.s === 'FLA' ? '<span class="badge c">Campeão</span>' : ''}${JA_CAIRAM.includes(r.s) ? '<span class="badge b">Rebaixado</span>' : ''}</span></td>
             <td class="p num">${r.p}</td><td class="num">${r.j}</td>
             <td class="num hide-s">${r.v ?? '–'}</td><td class="num hide-s">${r.sg == null ? '–' : (r.sg > 0 ? '+' : '') + r.sg}</td>
-            <td>${pp.ok && S.modoTabela === 'real' && meusPos[r.s] === r.pos ? '<span class="hit" title="Você acertou esta posição">✓</span>' : mv}</td></tr>`;
+            <td>${DEFINIDOS.has(r.s) ? '<span class="lock">definido</span>' : pp.ok && S.modoTabela === 'real' && meusPos[r.s] === r.pos ? '<span class="hit" title="Você acertou esta posição">✓</span>' : mv}</td></tr>`;
         }).join('')}</tbody>
       </table></div>
       <aside class="aside">
@@ -558,6 +587,7 @@ function mudarPlacar(id, lado, delta) {
   }
   renderDock();
   drawLadder();
+  const mt = $('#minha'); if (mt) mt.innerHTML = minhaTabela();
   if (S.me) { clearTimeout(saveTimer); saveTimer = setTimeout(salvar, 800); }
 }
 
@@ -646,6 +676,98 @@ function copiar(texto, btn) {
   else falha();
 }
 
+/* ── Card para postar (imagem 1080×1350) ─────────────────────────────────── */
+const SITE = 'palpite-rodada.vercel.app';
+function kitImg(sig) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" style="color:#121310"><defs><clipPath id="kitclip"><path d="${SHIRT}"/></clipPath></defs>${kitInner(sig)}</svg>`;
+  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+}
+async function gerarCard() {
+  try { await Promise.all([document.fonts.load('850 60px Archivo'), document.fonts.load('600 26px Archivo')]); } catch {}
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const cond = 'fontStretch' in x;
+  const font = (w, px, c) => { x.font = `${w} ${px}px Archivo, Arial, sans-serif`; if (cond) x.fontStretch = c ? 'extra-condensed' : 'normal'; };
+  const kits = {}; await Promise.all(Object.keys(TEAMS).map(async (k) => { kits[k] = await kitImg(k); }));
+  const { rows } = simular('meus');
+  const fim = pontosPosicao();
+  const quem = S.me ? S.me.apelido : '';
+  // faixa preta
+  x.fillStyle = '#121310'; x.fillRect(0, 0, W, 250);
+  x.fillStyle = '#ffd60a'; x.fillRect(60, 58, 16, 16);
+  font(700, 24, false); x.fillStyle = '#f4f2e9'; x.textBaseline = 'alphabetic';
+  x.fillText('PALPITE DA RODADA', 88, 75);
+  font(850, 96, true); x.fillText('MINHA TABELA FINAL', 60, 172, W - 120);
+  font(500, 28, false); x.fillStyle = '#a9aa9f';
+  x.fillText(`Brasileirão 2026, última rodada${quem ? ` · palpite de ${quem}` : ''}`, 60, 218, W - 120);
+  // papel
+  x.fillStyle = '#ffffff'; x.fillRect(0, 250, W, 1010);
+  // tabela
+  const top = 290, rh = 47, L = 60, R = 640;
+  rows.forEach((r, i) => {
+    const y = top + i * rh;
+    const def = DEFINIDOS.has(r.s);
+    if (r.pos >= 17) { x.fillStyle = '#fdf0ef'; x.fillRect(L - 12, y - 4, R - L + 24, rh); x.fillStyle = '#d92d27'; x.fillRect(L - 12, y - 4, 4, rh); }
+    if (r.pos === 17) { x.fillStyle = '#d92d27'; x.fillRect(L - 12, y - 5, R - L + 24, 3); }
+    const ink = def ? '#9a9b93' : '#121310';
+    font(800, 30, true); x.fillStyle = r.pos >= 17 ? '#d92d27' : ink; x.textAlign = 'right'; x.fillText(String(r.pos), L + 30, y + 30);
+    if (kits[r.s]) x.drawImage(kits[r.s], L + 44, y + 4, 32, 32);
+    font(600, 25, false); x.fillStyle = ink; x.textAlign = 'left'; x.fillText(nome(r.s), L + 90, y + 29, 330);
+    if (fim.ok && !def) {
+      const hit = fim.real[r.s] === r.pos;
+      font(700, 20, false); x.fillStyle = hit ? '#11804a' : '#9a9b93'; x.textAlign = 'right';
+      x.fillText(hit ? '✓ acertou' : `foi ${fim.real[r.s]}º`, R - 70, y + 28);
+    } else if (def) { font(500, 18, false); x.fillStyle = '#9a9b93'; x.textAlign = 'right'; x.fillText('definido', R - 70, y + 28); }
+    font(800, 30, true); x.fillStyle = ink; x.textAlign = 'right'; x.fillText(String(r.p), R, y + 30);
+    x.textAlign = 'left';
+  });
+  // placares
+  const CX = 700;
+  font(800, 34, true); x.fillStyle = '#121310'; x.fillText('MEUS PLACARES', CX, 318);
+  x.fillStyle = '#121310'; x.fillRect(CX, 334, 320, 3);
+  S.jogos.forEach((j, i) => {
+    const y = 356 + i * 88; const k = S.picks[j.id];
+    if (kits[j.m]) x.drawImage(kits[j.m], CX, y + 14, 38, 38);
+    if (kits[j.v]) x.drawImage(kits[j.v], CX + 282, y + 14, 38, 38);
+    font(700, 20, false); x.fillStyle = '#62645c'; x.textAlign = 'center';
+    x.fillText(j.m, CX + 19, y + 74); x.fillText(j.v, CX + 301, y + 74);
+    [0, 1].forEach((l) => {
+      const tx = CX + 90 + l * 82;
+      x.fillStyle = k ? '#171814' : '#f5f5f1'; x.beginPath(); x.roundRect ? x.roundRect(tx, y + 6, 58, 62, 7) : x.rect(tx, y + 6, 58, 62); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.07)'; if (k) x.fillRect(tx, y + 6, 58, 31);
+      font(850, 46, true); x.fillStyle = k ? '#f4f2e9' : '#8d8f86'; x.fillText(k ? String(k[l]) : '–', tx + 29, y + 54);
+    });
+    font(500, 24, false); x.fillStyle = '#8d8f86'; x.fillText('×', CX + 160, y + 45);
+    if (fim.ok && k) { const pt = pontos(k[0], k[1], j.gm, j.gv); font(700, 18, false); x.fillStyle = pt === 10 ? '#8a6d00' : '#62645c'; x.fillText(`deu ${j.gm}–${j.gv} · +${pt}`, CX + 160, y + 86); }
+    x.textAlign = 'left';
+  });
+  // rodapé
+  x.fillStyle = '#121310'; x.fillRect(0, 1260, W, 90);
+  font(700, 28, false); x.fillStyle = '#ffd60a'; x.fillText(fim.ok ? `+${fim.pts} pts de tabela` : 'Faça a sua tabela:', 60, 1315);
+  x.fillStyle = '#f4f2e9'; x.textAlign = 'right'; x.fillText(SITE, W - 60, 1315); x.textAlign = 'left';
+  return new Promise((ok) => cv.toBlob((b) => ok(b), 'image/png'));
+}
+let cardUrl = null;
+async function postarTabela(btn) {
+  abrirModal(`<h3 id="dlgT">Sua tabela</h3><p>Gerando a imagem…</p>`);
+  let blob = null;
+  try { blob = await gerarCard(); } catch {}
+  if (!blob) { $('#modal .dialog p').textContent = 'Não foi possível gerar a imagem neste navegador.'; return; }
+  if (cardUrl) URL.revokeObjectURL(cardUrl);
+  cardUrl = URL.createObjectURL(blob);
+  const file = new File([blob], 'minha-tabela-brasileirao.png', { type: 'image/png' });
+  const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  const texto = `Minha tabela final do Brasileirão. Faça a sua: https://${SITE}`;
+  abrirModal(`<h3 id="dlgT">Poste sua tabela</h3><p>No fim da rodada, compare com a tabela real.</p>
+    <img class="card-prev" src="${cardUrl}" alt="Sua tabela final e seus placares">
+    <div class="acts"><button class="link" type="button" data-do="fechar">Fechar</button><span class="inline">
+      <a class="btn q" href="${cardUrl}" download="minha-tabela-brasileirao.png">Baixar</a>
+      ${podeCompartilhar ? '<button class="btn y" type="button" id="shareBtn">Compartilhar</button>' : ''}</span></div>`);
+  const sb = $('#shareBtn');
+  if (sb) sb.addEventListener('click', () => { navigator.share({ files: [file], text: texto }).catch(() => {}); });
+}
+
 /* ── Eventos ─────────────────────────────────────────────────────────────── */
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button');
@@ -666,6 +788,7 @@ document.addEventListener('click', (ev) => {
     return;
   }
   switch (t.dataset.do) {
+    case 'card': return postarTabela(t);
     case 'entrar': return modalApelido();
     case 'modal-chave': return modalChave();
     case 'modal-novo': return modalApelido();
