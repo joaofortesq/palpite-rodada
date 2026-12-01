@@ -25,7 +25,15 @@ Sem `config.js` preenchido, o app roda em **modo local**: palpites e ranking fic
    `insert into public.admin (id, chave_hash) values (1, public._hash('SUA-CHAVE')) on conflict (id) do update set chave_hash = excluded.chave_hash;`
 4. Preencha `config.js` com a URL do projeto e a chave publicável (anon).
 
-O cliente não tem acesso direto às tabelas: tudo passa por funções RPC. O travamento dos palpites às 21h30 é feito no servidor.
+### Segurança
+
+- O navegador só usa a chave publicável. Nenhuma tabela pode ser lida ou alterada diretamente, exceto a leitura da lista de jogos; todo o resto passa por funções RPC.
+- Cada jogador recebe uma chave aleatória de 192 bits, e o banco guarda só o hash dela. O mesmo vale para a chave de admin.
+- Palpites enviados depois do início do jogo são recusados pelo servidor.
+- Ninguém vê o placar dos outros, só as porcentagens de mandante, empate e visitante.
+- Há limite de tentativas por IP para criar apelidos, entrar com chave, entrar em ligas e usar a chave de admin.
+- Apelidos aceitam só letras, números e `. _ -`, com filtro de palavrões. Um apelido ofensivo é removido com `select remover_jogador('CHAVE-ADMIN', 'apelido');`.
+- O `vercel.json` define CSP restritiva (só scripts do próprio site), HSTS, anti-iframe e outros cabeçalhos de segurança.
 
 ## Publicar
 

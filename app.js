@@ -2,30 +2,31 @@
 'use strict';
 
 /* ── Dados da rodada ───────────────────────────────────────────────────────
-   Classificação após a 37ª rodada (fontes: imprensa esportiva, 30/11–01/12/2026).
-   v = vitórias e sg = saldo, só onde a imprensa confirmou; null = não confirmado.
-   A ordem da lista já reflete os critérios de desempate atuais. */
+   Classificação após a 37ª rodada (imprensa esportiva, 30/11 e 01/12/2026).
+   v = vitórias e sg = saldo só onde foram confirmados; null = não confirmado.
+   A ordem da lista já reflete os critérios de desempate atuais.
+   c = [cor base, cor do detalhe, segunda cor do detalhe], p = padrão da camisa. */
 const TEAMS = {
-  FLA: { n: 'Flamengo',      c: ['#c8102e', '#111111', '#fff'] },
-  PAL: { n: 'Palmeiras',     c: ['#006437', '#ffffff', '#fff'] },
-  CRU: { n: 'Cruzeiro',      c: ['#0033a0', '#ffffff', '#fff'] },
-  FLU: { n: 'Fluminense',    c: ['#7a0f2e', '#00613c', '#fff'] },
-  CAP: { n: 'Athletico-PR',  c: ['#c8102e', '#111111', '#fff'] },
-  BAH: { n: 'Bahia',         c: ['#0055a5', '#d0101e', '#fff'] },
-  SAN: { n: 'Santos',        c: ['#ffffff', '#111111', '#111'], light: true },
-  CAM: { n: 'Atlético-MG',   c: ['#111111', '#ffffff', '#fff'] },
-  RBB: { n: 'Bragantino',    c: ['#ffffff', '#d5001c', '#111'], light: true },
-  VAS: { n: 'Vasco',         c: ['#111111', '#ffffff', '#fff'] },
-  SAO: { n: 'São Paulo',     c: ['#ffffff', '#d0101e', '#111'], light: true },
-  CFC: { n: 'Coritiba',      c: ['#00544e', '#ffffff', '#fff'] },
-  VIT: { n: 'Vitória',       c: ['#d0101e', '#111111', '#fff'] },
-  COR: { n: 'Corinthians',   c: ['#ffffff', '#111111', '#111'], light: true },
-  MIR: { n: 'Mirassol',      c: ['#f7d117', '#0a7a3b', '#111'] },
-  BOT: { n: 'Botafogo',      c: ['#111111', '#ffffff', '#fff'] },
-  INT: { n: 'Internacional', c: ['#e30613', '#ffffff', '#fff'] },
-  GRE: { n: 'Grêmio',        c: ['#0d80bf', '#111111', '#fff'] },
-  REM: { n: 'Remo',          c: ['#0b2a5b', '#ffffff', '#fff'] },
-  CHA: { n: 'Chapecoense',   c: ['#0a7a3b', '#ffffff', '#fff'] },
+  FLA: { n: 'Flamengo',      c: ['#c8102e', '#111111'], p: 'hoops' },
+  PAL: { n: 'Palmeiras',     c: ['#0a6b3a', '#ffffff'], p: 'solid' },
+  CRU: { n: 'Cruzeiro',      c: ['#1846b0', '#ffffff'], p: 'solid' },
+  FLU: { n: 'Fluminense',    c: ['#7a0f2e', '#0b6b3f'], p: 'stripes' },
+  CAP: { n: 'Athletico-PR',  c: ['#c8102e', '#111111'], p: 'stripes' },
+  BAH: { n: 'Bahia',         c: ['#ffffff', '#1d5fbf', '#d0101e'], p: 'band', light: true },
+  SAN: { n: 'Santos',        c: ['#ffffff', '#111111'], p: 'solid', light: true },
+  CAM: { n: 'Atlético-MG',   c: ['#ffffff', '#111111'], p: 'stripes', light: true },
+  RBB: { n: 'Bragantino',    c: ['#ffffff', '#d5001c'], p: 'band', light: true },
+  VAS: { n: 'Vasco',         c: ['#161616', '#ffffff'], p: 'sash' },
+  SAO: { n: 'São Paulo',     c: ['#ffffff', '#d0101e', '#111111'], p: 'band', light: true },
+  CFC: { n: 'Coritiba',      c: ['#ffffff', '#0b6b48'], p: 'hoops', light: true },
+  VIT: { n: 'Vitória',       c: ['#d0101e', '#111111'], p: 'hoops' },
+  COR: { n: 'Corinthians',   c: ['#ffffff', '#111111'], p: 'solid', light: true },
+  MIR: { n: 'Mirassol',      c: ['#f5c400', '#0a7a3b'], p: 'band' },
+  BOT: { n: 'Botafogo',      c: ['#ffffff', '#111111'], p: 'stripes', light: true },
+  INT: { n: 'Internacional', c: ['#d90f1b', '#ffffff'], p: 'solid' },
+  GRE: { n: 'Grêmio',        c: ['#1a8ad4', '#111111'], p: 'stripes' },
+  REM: { n: 'Remo',          c: ['#13285a', '#ffffff'], p: 'solid' },
+  CHA: { n: 'Chapecoense',   c: ['#0a7a3b', '#ffffff'], p: 'solid' },
 };
 
 const TABELA = [
@@ -39,16 +40,16 @@ const JA_CAIRAM = ['REM', 'CHA'];
 
 const INICIO = '2026-12-03T00:30:00Z'; // quarta 2/12, 21h30 de Brasília
 const JOGOS_BASE = [
-  { id: 1,  m: 'FLA', v: 'CHA', est: 'Maracanã',                stake: 'Festa do campeão' },
-  { id: 2,  m: 'VAS', v: 'VIT', est: 'São Januário',            stake: 'Vitória (44) ainda olha o Z4', hot: true },
-  { id: 3,  m: 'SAN', v: 'BOT', est: 'Vila Belmiro',            stake: 'Botafogo (43) precisa vencer', hot: true },
-  { id: 4,  m: 'PAL', v: 'CFC', est: 'Nubank Parque',           stake: 'Palmeiras fecha como vice' },
-  { id: 5,  m: 'RBB', v: 'FLU', est: 'Cícero de Souza Marques', stake: '' },
-  { id: 6,  m: 'CRU', v: 'INT', est: 'Mineirão',                stake: 'Inter (41) começa no Z4', hot: true },
-  { id: 7,  m: 'GRE', v: 'MIR', est: 'Arena do Grêmio',         stake: 'Confronto direto contra a queda', hot: true },
-  { id: 8,  m: 'CAP', v: 'SAO', est: 'Arena da Baixada',        stake: '' },
-  { id: 9,  m: 'BAH', v: 'CAM', est: 'Arena Fonte Nova',        stake: '' },
-  { id: 10, m: 'REM', v: 'COR', est: 'Mangueirão',              stake: 'Corinthians (44) se salva com empate', hot: true },
+  { id: 1,  m: 'FLA', v: 'CHA', est: 'Maracanã',          stake: 'Festa do campeão no Maracanã' },
+  { id: 2,  m: 'VAS', v: 'VIT', est: 'São Januário',      stake: 'Vitória, com 44, ainda olha para o Z4', hot: true },
+  { id: 3,  m: 'SAN', v: 'BOT', est: 'Vila Belmiro',      stake: 'Botafogo, com 43, precisa vencer', hot: true },
+  { id: 4,  m: 'PAL', v: 'CFC', est: 'Nubank Parque',     stake: 'Palmeiras já é vice' },
+  { id: 5,  m: 'RBB', v: 'FLU', est: 'Cícero de Souza Marques',stake: '' },
+  { id: 6,  m: 'CRU', v: 'INT', est: 'Mineirão',          stake: 'Inter começa a rodada no Z4', hot: true },
+  { id: 7,  m: 'GRE', v: 'MIR', est: 'Arena do Grêmio',   stake: 'Confronto direto contra a queda', hot: true },
+  { id: 8,  m: 'CAP', v: 'SAO', est: 'Arena da Baixada',  stake: '' },
+  { id: 9,  m: 'BAH', v: 'CAM', est: 'Fonte Nova',        stake: '' },
+  { id: 10, m: 'REM', v: 'COR', est: 'Mangueirão',        stake: 'Corinthians se salva com um empate', hot: true },
 ];
 
 /* ── Utilidades ──────────────────────────────────────────────────────────── */
@@ -60,9 +61,10 @@ const ls = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 const params = new URLSearchParams(location.search);
-// ?agora=2026-12-03T01:10:00Z simula outro horário (útil para testar a tela pós-início)
-const OFFSET = params.get('agora') ? Date.parse(params.get('agora')) - Date.now() : 0;
+// ?agora=2026-12-03T01:10:00Z simula outro horário (para testar a tela depois do início)
+const OFFSET = params.get('agora') && !isNaN(Date.parse(params.get('agora'))) ? Date.parse(params.get('agora')) - Date.now() : 0;
 const now = () => Date.now() + OFFSET;
+const nome = (s) => (TEAMS[s] ? TEAMS[s].n : s);
 
 function pontos(pm, pv, rm, rv) {
   if (rm == null || rv == null || pm == null || pv == null) return 0;
@@ -73,20 +75,34 @@ function pontos(pm, pv, rm, rv) {
   return 0;
 }
 
-function crest(sig, extra = '') {
-  const t = TEAMS[sig] || { c: ['#777', '#555', '#fff'] };
-  return `<span class="crest${t.light ? ' light' : ''} ${extra}" style="--c1:${t.c[0]};--c2:${t.c[1]};--t:${t.c[2]}" aria-hidden="true">${sig}</span>`;
+const SHIRT = 'M7.5 2.5 3 4.6.8 9.2 4 11l1.6-.8v12.3h12.8V10.2l1.6.8 3.2-1.8L21 4.6l-4.5-2.1c-.9 1.6-2.6 2.6-4.5 2.6S8.4 4.1 7.5 2.5z';
+function kitInner(sig) {
+  const t = TEAMS[sig];
+  if (!t) return '';
+  const [a, b, c] = t.c;
+  let pat = '';
+  if (t.p === 'stripes') pat = [5.6, 9.6, 13.6, 17.6].map((x) => `<rect x="${x}" width="2.2" height="24" fill="${b}"/>`).join('');
+  else if (t.p === 'hoops') pat = [7.2, 11.6, 16, 20.4].map((y) => `<rect y="${y}" width="24" height="2.2" fill="${b}"/>`).join('');
+  else if (t.p === 'sash') pat = `<path d="M3.5 4.5 7 3 22 21l-3.6 2z" fill="${b}"/>`;
+  else if (t.p === 'band') pat = `<rect y="9.4" width="24" height="2.3" fill="${b}"/>` + (c ? `<rect y="11.7" width="24" height="2.3" fill="${c}"/>` : '');
+  return `<g clip-path="url(#kitclip)"><rect width="24" height="24" fill="${a}"/>${pat}</g>` +
+    `<path d="${SHIRT}" fill="none" stroke="currentColor" stroke-opacity="${t.light ? '.35' : '.18'}" stroke-width=".7"/>`;
 }
-const nome = (s) => (TEAMS[s] ? TEAMS[s].n : s);
+const kit = (sig, size = 30) => `<svg class="kit" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${kitInner(sig)}</svg>`;
+
+const CHEV_UP = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 9 7 4.5 11.5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV_DN = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 5 7 9.5 11.5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const ERROS = {
   apelido_em_uso: 'Esse apelido já está em uso. Tente outro.',
-  apelido_invalido: 'O apelido precisa ter de 2 a 20 caracteres.',
+  apelido_invalido: 'Use de 2 a 20 letras, números ou espaços.',
   sessao_invalida: 'Chave não encontrada. Confira e tente de novo.',
   liga_inexistente: 'Não achamos uma liga com esse código.',
   nome_invalido: 'O nome da liga precisa ter de 2 a 40 caracteres.',
   chave_invalida: 'Chave de admin incorreta.',
-  modo_local: 'Ligas funcionam quando o app está conectado ao servidor.',
+  muitas_tentativas: 'Muitas tentativas seguidas. Espere alguns minutos.',
+  limite_ligas: 'Você já criou ligas demais. Use uma das que existem.',
+  modo_local: 'Ligas funcionam quando o app está ligado ao servidor.',
 };
 const msgErro = (e) => {
   const m = String((e && e.message) || e || '');
@@ -99,33 +115,37 @@ const CFG = window.PALPITE_CONFIG || {};
 const REMOTO = !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase);
 
 const API = REMOTO ? (() => {
-  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false } });
+  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw new Error(error.message); return data; };
   return {
     async jogos() {
-      const { data, error } = await sb.from('jogos').select('*').order('id');
+      const { data, error } = await sb.from('jogos').select('id,mandante,visitante,estadio,inicio,gols_m,gols_v,status').order('id');
       if (error) throw new Error(error.message);
       return data.map((r) => ({ id: r.id, inicio: r.inicio, gm: r.gols_m, gv: r.gols_v, status: r.status, m: r.mandante, v: r.visitante, est: r.estadio }));
     },
     criar: (apelido) => rpc('criar_jogador', { p_apelido: apelido }),
-    entrarChave: (token) => rpc('entrar_com_chave', { p_token: token }),
+    entrarChave: async (token) => { const r = await rpc('entrar_com_chave', { p_token: token }); if (r && r.erro) throw new Error(r.erro); return r; },
     meus: (token) => rpc('meus_palpites', { p_token: token }),
     salvar: (token, arr) => rpc('salvar_palpites', { p_token: token, p_palpites: arr }),
     resumo: () => rpc('resumo_palpites', {}),
     ranking: (liga) => rpc('ranking', { p_liga: liga || null }),
     criarLiga: (token, n) => rpc('criar_liga', { p_token: token, p_nome: n }),
-    entrarLiga: (token, c) => rpc('entrar_liga', { p_token: token, p_codigo: c }),
+    entrarLiga: async (token, c) => { const r = await rpc('entrar_liga', { p_token: token, p_codigo: c }); if (r && r.erro) throw new Error(r.erro); return r; },
     verLiga: (c) => rpc('ver_liga', { p_codigo: c }),
     minhasLigas: (token) => rpc('minhas_ligas', { p_token: token }),
     checarAdmin: (k) => rpc('checar_admin', { p_chave: k }),
-    resultado: (k, id, m, v, st) => rpc('definir_resultado', { p_chave: k, p_jogo: id, p_m: m, p_v: v, p_status: st }),
+    resultado: async (k, id, m, v, st) => { const r = await rpc('definir_resultado', { p_chave: k, p_jogo: id, p_m: m, p_v: v, p_status: st }); if (r !== 'ok') throw new Error(r || 'erro'); },
   };
 })() : {
   async jogos() {
     const res = ls.get('pr_local_res', {});
     return JOGOS_BASE.map((j) => ({ ...j, inicio: INICIO, gm: res[j.id]?.[0] ?? null, gv: res[j.id]?.[1] ?? null, status: res[j.id]?.[2] || 'agendado' }));
   },
-  async criar(apelido) { const a = apelido.trim(); if (a.length < 2 || a.length > 20) throw new Error('apelido_invalido'); return { id: 'local', apelido: a, token: 'local-' + Math.random().toString(36).slice(2, 10) }; },
+  async criar(apelido) {
+    const a = String(apelido || '').trim().replace(/\s+/g, ' ');
+    if (!/^[\p{L}\p{N} ._-]{2,20}$/u.test(a)) throw new Error('apelido_invalido');
+    return { id: 'local', apelido: a, token: 'local' };
+  },
   async entrarChave() { throw new Error('sessao_invalida'); },
   async meus() { return []; },
   async salvar(_t, arr) { return arr.length; },
@@ -145,11 +165,18 @@ const API = REMOTO ? (() => {
 };
 
 /* ── Estado ──────────────────────────────────────────────────────────────── */
+const limpaPicks = (o) => {
+  const out = {};
+  Object.entries(o || {}).forEach(([k, v]) => {
+    if (JOGOS_BASE.some((j) => j.id === +k) && Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 0 && n <= 20)) out[k] = v;
+  });
+  return out;
+};
 const S = {
   tab: 'palpites',
   jogos: JOGOS_BASE.map((j) => ({ ...j, inicio: INICIO, gm: null, gv: null, status: 'agendado' })),
-  picks: ls.get('pr_picks', {}),        // { [jogoId]: [m, v] }
-  me: ls.get('pr_me', null),             // { id, apelido, token }
+  picks: limpaPicks(ls.get('pr_picks', {})),
+  me: ls.get('pr_me', null),
   resumo: {},
   ranking: null,
   rkLiga: ls.get('pr_rk_liga', ''),
@@ -165,6 +192,7 @@ const stakeOf = (id) => JOGOS_BASE.find((j) => j.id === id) || {};
 const travado = (j) => j.status !== 'agendado' || now() >= Date.parse(j.inicio);
 const algumTravado = () => S.jogos.some(travado);
 const temResultado = () => S.jogos.some((j) => j.status !== 'agendado' && j.gm != null);
+const nPicks = () => Object.keys(S.picks).length;
 
 /* ── Simulação da tabela ─────────────────────────────────────────────────── */
 function simular(fonte) {
@@ -181,7 +209,8 @@ function simular(fonte) {
     a.j++; b.j++;
     const d = gm - gv;
     if (d > 0) { a.p += 3; if (a.v != null) a.v++; } else if (d < 0) { b.p += 3; if (b.v != null) b.v++; } else { a.p++; b.p++; }
-    if (a.sg != null) a.sg += d; if (b.sg != null) b.sg -= d;
+    if (a.sg != null) a.sg += d;
+    if (b.sg != null) b.sg -= d;
   });
   rows.sort((x, y) => (y.p - x.p)
     || (x.v != null && y.v != null ? y.v - x.v : 0)
@@ -190,61 +219,102 @@ function simular(fonte) {
   rows.forEach((r, i) => { r.pos = i + 1; r.mv = r.o - i; });
   return { rows, faltam };
 }
+const fonteTopo = () => (temResultado() ? 'real' : nPicks() ? 'meus' : 'atual');
 
-/* ── Render: a linha do Z4 no topo ───────────────────────────────────────── */
-function renderCut() {
-  const fonte = temResultado() ? 'real' : 'atual';
+/* ── A linha do Z4 (gráfico do topo) ─────────────────────────────────────── */
+let ladderRO = null;
+function drawLadder() {
+  const el = $('#ladder');
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const fonte = fonteTopo();
   const { rows } = simular(fonte);
-  const zona = rows.slice(12, 18); // 13º a 18º
-  $('#cut').innerHTML = zona.map((r) => `
-    ${r.pos === 17 ? '<div class="cutline">zona de rebaixamento</div>' : ''}
-    <div class="cutrow${r.pos >= 17 ? ' z' : ''}">
-      <span class="pos cond">${r.pos}º</span>${crest(r.s)}
-      <span>${esc(nome(r.s))}</span><span class="pts num">${r.p}</span>
-    </div>`).join('');
+  const zona = rows.slice(12, 18);
+  $('#ladderCap').textContent = fonte === 'real' ? 'Com os placares de agora' : fonte === 'meus' ? `Com seus palpites (${nPicks()} de 10)` : 'Antes da rodada';
+  const lo = Math.min(...zona.map((r) => r.p)) - 1;
+  const hi = Math.max(...zona.map((r) => r.p)) + 1;
+  const L = 8, R = 8, axisY = H - 28;
+  const x = (p) => L + ((p - lo) / (hi - lo)) * (W - L - R);
+  const p16 = zona.find((r) => r.pos === 16).p, p17 = zona.find((r) => r.pos === 17).p;
+  const empate = p16 === p17;
+  const cutX = empate ? Math.max(40, x(p17) - 46) : (x(p16) + x(p17)) / 2;
+  const grupos = {};
+  zona.forEach((r) => { (grupos[r.p] = grupos[r.p] || []).push(r); });
+  const rowH = Math.min(44, (axisY - 24) / Math.max(...Object.values(grupos).map((g) => g.length)));
+  const ks = Math.min(28, rowH - 8);
+  let svg = '';
+  if (!empate) {
+    svg += `<rect x="0" y="0" width="${cutX.toFixed(1)}" height="${axisY}" fill="#d92d27" fill-opacity=".16"/>`;
+    svg += `<line x1="${cutX.toFixed(1)}" y1="0" x2="${cutX.toFixed(1)}" y2="${axisY}" stroke="#ff5b52" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  }
+  svg += `<text x="${empate ? 0 : 8}" y="16" font-size="13" font-weight="700" fill="#ff8f88">${empate ? 'Empate em pontos na linha do Z4: decide o desempate' : 'Zona de rebaixamento'}</text>`;
+  svg += `<line x1="0" y1="${axisY}" x2="${W}" y2="${axisY}" stroke="rgba(255,255,255,.28)"/>`;
+  for (let p = lo; p <= hi; p++) {
+    const xx = x(p).toFixed(1);
+    const show = W > 360 || (p - lo) % 2 === 0;
+    svg += `<line x1="${xx}" y1="${axisY}" x2="${xx}" y2="${axisY + 5}" stroke="rgba(255,255,255,.35)"/>`;
+    if (show) svg += `<text x="${xx}" y="${axisY + 21}" font-size="13" font-weight="600" fill="#a9aa9f" text-anchor="middle">${p}</text>`;
+  }
+  svg += `<text x="${W - R}" y="${axisY - 6}" font-size="12" fill="#a9aa9f" text-anchor="end">pontos</text>`;
+  Object.entries(grupos).forEach(([p, g]) => {
+    g.sort((a, b) => b.pos - a.pos);
+    g.forEach((r, i) => {
+      const cx = x(+p), cy = axisY - 8 - (i + 0.5) * rowH;
+      const z = r.pos >= 17;
+      svg += `<g style="color:#f4f2e9"><svg x="${(cx - ks / 2).toFixed(1)}" y="${(cy - ks / 2).toFixed(1)}" width="${ks}" height="${ks}" viewBox="0 0 24 24">${kitInner(r.s)}</svg></g>`;
+      const right = cx < W - 70;
+      if (z && empate) svg += `<rect x="${(right ? cx - ks / 2 - 5 : cx - ks / 2 - 44).toFixed(1)}" y="${(cy - ks / 2 - 3).toFixed(1)}" width="${ks + 52}" height="${ks + 6}" rx="5" fill="#d92d27" fill-opacity=".28"/>`;
+      svg += `<text x="${(right ? cx + ks / 2 + 6 : cx - ks / 2 - 6).toFixed(1)}" y="${(cy + 5).toFixed(1)}" font-size="13" font-weight="700" fill="${z ? '#ff8f88' : '#f4f2e9'}" text-anchor="${right ? 'start' : 'end'}">${r.s}</text>`;
+    });
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${svg}</svg>`;
+  const zonaTxt = zona.filter((r) => r.pos >= 17).map((r) => nome(r.s)).join(' e ');
+  el.setAttribute('aria-label', `Perto da zona de rebaixamento. Hoje cairiam ${zonaTxt}.`);
 }
 
 /* ── Render: palpites ────────────────────────────────────────────────────── */
-function hora(iso) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(':', 'h');
+const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(':', 'h');
+
+function dial(j, idx, k, flip) {
+  const sig = idx === 0 ? j.m : j.v;
+  const val = k ? k[idx] : null;
+  return `<div class="dial">
+    <button type="button" data-act="inc" data-j="${j.id}" data-s="${idx}" aria-label="Mais um gol do ${esc(nome(sig))}">${CHEV_UP}</button>
+    <div class="tile num${val == null ? ' empty' : ''}${flip ? ' flip' : ''}" role="status" aria-label="${esc(nome(sig))}: ${val == null ? 'sem palpite' : val + ' gols'}"><span>${val == null ? '–' : val}</span></div>
+    <button type="button" data-act="dec" data-j="${j.id}" data-s="${idx}" aria-label="Menos um gol do ${esc(nome(sig))}">${CHEV_DN}</button>
+  </div>`;
 }
 
-function cardJogo(j) {
-  const k = S.picks[j.id];
-  const lock = travado(j);
+function fxSide(j, k) {
   const st = stakeOf(j.id);
-  const lado = (sig, idx) => `
-    <div class="lado">
-      ${crest(sig)}
-      <div class="tname">${esc(nome(sig))}<small>${idx === 0 ? 'mandante' : 'visitante'}</small></div>
-      <div class="step">
-        <button type="button" data-act="dec" data-j="${j.id}" data-s="${idx}" aria-label="Menos um gol para ${esc(nome(sig))}">−</button>
-        <output class="score num${k ? ' set' : ''}" aria-label="Gols ${esc(nome(sig))}">${k ? k[idx] : '–'}</output>
-        <button type="button" data-act="inc" data-j="${j.id}" data-s="${idx}" aria-label="Mais um gol para ${esc(nome(sig))}">+</button>
-      </div>
-    </div>`;
-  let foot = '';
   const r = S.resumo[j.id];
   if (j.status !== 'agendado' && j.gm != null) {
     const p = k ? pontos(k[0], k[1], j.gm, j.gv) : null;
     const live = j.status === 'ao_vivo';
-    foot = `<div class="real">${live ? '<span class="chip live">Ao vivo</span>' : '<span>Final</span>'}
-      <b class="num">${esc(nome(j.m))} ${j.gm} × ${j.gv} ${esc(nome(j.v))}</b></div>
-      <span style="margin-left:auto">${k ? `<span class="chip p${p}">${live ? 'Até agora ' : ''}+${p} pts</span>` : '<span class="chip p0">Sem palpite</span>'}</span>`;
-  } else if (r && r.total > 0) {
-    const pc = (x) => Math.round((x / r.total) * 100);
-    foot = `<div class="split"><div class="bar"><span style="width:${pc(r.mandante)}%"></span><span style="width:${pc(r.empate)}%"></span><span style="width:${pc(r.visitante)}%"></span></div>
-      <div class="lbl"><span>${esc(nome(j.m))} ${pc(r.mandante)}%</span><span>Empate ${pc(r.empate)}%</span><span>${esc(nome(j.v))} ${pc(r.visitante)}%</span></div></div>`;
-  } else if (lock) {
-    foot = '<span>Bola rolando. Palpites fechados.</span>';
-  } else {
-    foot = `<span>${REMOTO ? 'Seja o primeiro a palpitar neste jogo.' : 'Toque em + e − para marcar o placar.'}</span>`;
+    return `<div class="res">
+      <span class="res-line">${live ? '<span class="tagl"><span class="livedot"></span>AO VIVO</span>' : 'Final'} <b class="num">${j.gm}–${j.gv}</b></span>
+      ${k ? `<span class="pts p${p}">+${p}<small>${live ? 'pts até agora' : 'pts'}</small></span>` : '<span class="pts p0">Sem palpite</span>'}
+    </div>`;
   }
-  return `<article class="jogo${k ? ' ok' : ''}${lock ? ' lock' : ''}" data-id="${j.id}">
-    <div class="jhead"><span>${esc(j.est || '')} · ${hora(j.inicio)}</span>${st.stake ? `<span class="stake${st.hot ? ' hot' : ''}">${esc(st.stake)}</span>` : ''}</div>
-    ${lado(j.m, 0)}${lado(j.v, 1)}
-    <div class="jfoot">${foot}</div>
+  let out = st.stake ? `<div class="stake${st.hot ? ' hot' : ''}">${esc(st.stake)}</div>` : '';
+  if (r && r.total >= 3) {
+    const pc = (x) => Math.round((x / r.total) * 100);
+    out += `<div class="split" style="margin-top:${st.stake ? 10 : 0}px" title="${r.total} palpites">
+      <div class="bar"><i style="width:${pc(r.mandante)}%"></i><i style="width:${pc(r.empate)}%"></i><i style="width:${pc(r.visitante)}%"></i></div>
+      <div class="split-l"><span>${TEAMS[j.m] ? j.m : ''} ${pc(r.mandante)}%</span><span>Empate ${pc(r.empate)}%</span><span>${TEAMS[j.v] ? j.v : ''} ${pc(r.visitante)}%</span></div></div>`;
+  }
+  return out;
+}
+
+function fixture(j, flip = -1) {
+  const k = S.picks[j.id];
+  const lock = travado(j);
+  return `<article class="fx${lock ? ' lock' : ''}" data-id="${j.id}">
+    <div class="fx-meta"><b>${hora(j.inicio)}</b><span>${esc(j.est || '')}</span></div>
+    <div class="team home"><span class="tn">${esc(nome(j.m))}</span>${kit(j.m, 34)}</div>
+    <div class="score">${dial(j, 0, k, flip === 0)}<span class="sep" aria-hidden="true">×</span>${dial(j, 1, k, flip === 1)}</div>
+    <div class="team away">${kit(j.v, 34)}<span class="tn">${esc(nome(j.v))}</span></div>
+    <div class="fx-side">${fxSide(j, k)}</div>
   </article>`;
 }
 
@@ -252,43 +322,40 @@ function renderPalpites() {
   const fechado = algumTravado();
   const pts = S.jogos.reduce((a, j) => { const k = S.picks[j.id]; return a + (k && j.status !== 'agendado' ? pontos(k[0], k[1], j.gm, j.gv) : 0); }, 0);
   $('#v-palpites').innerHTML = `
-    <div class="sec-head">
-      <h2>${fechado ? 'Seus palpites' : 'Crave os placares'}</h2>
-      <p>${temResultado() ? `Você soma <b class="num">${pts}</b> pontos na rodada.` : 'Placar exato vale 10 pontos. Todos os jogos começam às 21h30.'}</p>
+    <div class="head">
+      <h2>${fechado ? 'Seus palpites' : 'Seus placares'}</h2>
+      <p>${temResultado() ? `Você soma <b class="num">${pts} pontos</b> na rodada.` : fechado ? 'Os palpites fecharam às 21h30.' : 'Use as setas para marcar os gols de cada time. Tudo é salvo sozinho.'}</p>
     </div>
-    <div class="grid">${S.jogos.map(cardJogo).join('')}</div>
-    <div class="panel" style="margin-top:18px">
-      <h3>Como pontua</h3>
-      <div class="rules">
-        <span class="chip p10">10 pts</span><span>Placar exato</span>
-        <span class="chip p7">7 pts</span><span>Acertou o vencedor (ou empate) e o saldo de gols. Ex.: palpite 2×0, deu 3×1</span>
-        <span class="chip p5">5 pts</span><span>Acertou só o vencedor ou o empate</span>
-        <span class="chip p0">0 pts</span><span>Errou o resultado</span>
-      </div>
-      <p class="small" style="margin:12px 0 0">Empate no ranking: decide quem tiver mais placares exatos.</p>
+    <div class="sheet">${S.jogos.map((j) => fixture(j)).join('')}</div>
+    <div class="how" aria-label="Como pontua">
+      <div><span class="big y">10</span><p>Placar exato</p></div>
+      <div><span class="big">7</span><p>Vencedor ou empate, com o saldo certo. Ex.: palpite 2×0, deu 3×1</p></div>
+      <div><span class="big">5</span><p>Só o vencedor ou o empate</p></div>
+      <div><span class="big">0</span><p>Errou o resultado. Desempate no ranking: mais placares exatos</p></div>
     </div>
-    ${REMOTO ? '' : '<p class="note">Modo local: seus palpites ficam só neste aparelho e o ranking mostra só você até o app ser ligado ao servidor.</p>'}`;
-  renderSaveBar();
+    ${REMOTO ? '' : '<p class="note">Modo local: os palpites ficam só neste aparelho e o ranking mostra só você.</p>'}`;
 }
 
-function renderSaveBar() {
-  const n = Object.keys(S.picks).length;
-  $('#pcount').textContent = `${n}/10`;
-  $('#pbar').style.width = `${n * 10}%`;
-  const btn = $('#saveBtn');
+function renderDock() {
+  const n = nPicks();
+  $('#segs').innerHTML = S.jogos.map((j) => `<i class="${S.picks[j.id] ? 'on' : ''}"></i>`).join('');
+  $('#dockCount').textContent = `${n} de 10`;
+  $('#navCount').textContent = `${n}/10`;
+  const btn = $('#dockBtn');
   const fechado = algumTravado();
   let st;
   if (S.saveErr) st = S.saveErr;
   else if (S.saving) st = 'salvando…';
-  else if (!S.me) st = fechado ? 'palpites fechados' : 'salvos só neste aparelho';
-  else if (S.dirty.size) st = 'alterações não salvas';
+  else if (!S.me) st = fechado ? 'palpites fechados' : 'só neste aparelho';
+  else if (S.dirty.size) st = 'salvando em instantes';
   else if (S.savedAt) st = `salvos às ${new Date(S.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  else st = n ? 'salvos' : 'nenhum palpite ainda';
-  $('#pstatus').textContent = st;
-  if (!S.me) { btn.textContent = fechado ? 'Ver ranking' : 'Entrar no ranking'; btn.disabled = false; btn.dataset.do = fechado ? 'ranking' : 'entrar'; }
-  else if (fechado) { btn.textContent = 'Ver ranking'; btn.disabled = false; btn.dataset.do = 'ranking'; }
-  else { btn.textContent = S.dirty.size ? 'Salvar' : 'Salvo'; btn.disabled = !S.dirty.size || S.saving; btn.dataset.do = 'salvar'; }
-  $('#savebar').hidden = S.tab === 'admin';
+  else st = n ? 'salvos no ranking' : 'nenhum palpite ainda';
+  $('#dockStatus').textContent = st;
+  btn.className = 'btn';
+  if (!S.me && !fechado) { btn.textContent = 'Entrar no ranking'; btn.classList.add('y'); btn.dataset.do = 'entrar'; btn.disabled = false; }
+  else if (S.tab !== 'ranking') { btn.textContent = 'Ver ranking'; btn.dataset.do = 'ranking'; btn.disabled = false; }
+  else { btn.textContent = 'Ver palpites'; btn.dataset.do = 'palpites'; btn.disabled = false; }
+  $('#dock').hidden = S.tab === 'admin';
 }
 
 /* ── Render: tabela ──────────────────────────────────────────────────────── */
@@ -296,82 +363,92 @@ function renderTabela() {
   const real = temResultado();
   if (S.modoTabela === 'real' && !real) S.modoTabela = 'meus';
   const { rows, faltam } = simular(S.modoTabela);
-  const caem = rows.filter((r) => r.pos >= 17 && !JA_CAIRAM.includes(r.s)).map((r) => nome(r.s));
+  const caem = rows.filter((r) => r.pos >= 17 && !JA_CAIRAM.includes(r.s)).map((r) => `<span class="r">${esc(nome(r.s))}</span>`).join(' e ');
   let finding;
-  if (S.modoTabela === 'atual') finding = 'Classificação antes da última rodada.';
-  else if (S.modoTabela === 'meus' && faltam === 10) finding = 'Dê seus palpites e veja aqui como a tabela termina.';
-  else if (faltam > 0) finding = `${S.modoTabela === 'meus' ? 'Com seus palpites até agora' : 'Com os placares até agora'}, caem <span class="r">${caem.map(esc).join(' e ')}</span>. Faltam ${faltam} ${faltam === 1 ? 'jogo' : 'jogos'}.`;
-  else finding = `${S.modoTabela === 'meus' ? 'Pelos seus palpites' : 'Resultado final'}: caem <span class="r">${caem.map(esc).join(' e ')}</span>, junto com Remo e Chapecoense.`;
-  const btn = (k, t) => `<button type="button" data-modo="${k}" aria-pressed="${S.modoTabela === k}">${t}</button>`;
+  if (S.modoTabela === 'atual') finding = `Antes da rodada, cairiam ${caem}.`;
+  else if (S.modoTabela === 'meus' && faltam === 10) finding = 'Dê seus palpites e veja aqui como o campeonato termina.';
+  else if (faltam > 0) finding = `${S.modoTabela === 'meus' ? 'Com seus palpites até agora' : 'Com os placares de agora'}, caem ${caem}.`;
+  else finding = `${S.modoTabela === 'meus' ? 'Pelos seus palpites' : 'Fim de campeonato'}: caem ${caem}.`;
+  const sub = S.modoTabela === 'atual' ? 'Classificação após a 37ª rodada.' : faltam > 0 ? `Faltam ${faltam} ${faltam === 1 ? 'jogo' : 'jogos'} para fechar a conta.` : 'Remo e Chapecoense já estavam rebaixados.';
+  const b = (k, t) => `<button type="button" data-modo="${k}" aria-pressed="${S.modoTabela === k}">${t}</button>`;
   $('#v-tabela').innerHTML = `
-    <div class="sec-head">
-      <h2>Como termina</h2>
-      <div class="seg" role="group" aria-label="Tabela">${btn('meus', 'Com meus palpites')}${real ? btn('real', 'Placares reais') : ''}${btn('atual', 'Antes da rodada')}</div>
-    </div>
-    <p class="finding">${finding}</p>
-    <div class="tblwrap"><table>
-      <thead><tr><th>#</th><th>Time</th><th>P</th><th>J</th><th class="hide-s">V</th><th class="hide-s">SG</th><th><span class="mv"></span></th></tr></thead>
-      <tbody>${rows.map((r) => {
-        const caiu = r.pos >= 17;
-        const mv = S.modoTabela === 'atual' || r.mv === 0 ? '' : r.mv > 0 ? `<span class="mv up">▲${r.mv}</span>` : `<span class="mv dn">▼${-r.mv}</span>`;
-        return `<tr class="${caiu ? 'z' : ''}${r.pos === 16 ? ' zcut' : ''}${r.pos === 1 ? ' c1' : ''}">
-          <td class="pos">${r.pos}</td>
-          <td><span class="tteam">${crest(r.s)}${esc(nome(r.s))}${r.pos === 1 && r.s === 'FLA' ? '<span class="tag camp">Campeão</span>' : ''}${JA_CAIRAM.includes(r.s) ? '<span class="tag caiu">Rebaixado</span>' : ''}</span></td>
-          <td class="pts num">${r.p}</td><td class="num">${r.j}</td>
-          <td class="num hide-s">${r.v ?? '–'}</td><td class="num hide-s">${r.sg == null ? '–' : (r.sg > 0 ? '+' : '') + r.sg}</td>
-          <td>${mv || '<span class="mv"></span>'}</td></tr>`;
-      }).join('')}</tbody>
-    </table></div>
-    <div class="legend"><span><i style="background:var(--red-soft);border:1px solid var(--red)"></i>Zona de rebaixamento (4 times)</span><span>Desempate: vitórias, depois saldo de gols</span></div>
-    <p class="note">Vitórias e saldo aparecem só para os times em que esses números foram confirmados. Nos demais, empates de pontos mantêm a ordem atual da tabela.</p>`;
+    <div class="head"><h2>Como termina</h2></div>
+    <div class="two">
+      <div class="scroll"><table>
+        <thead><tr><th>#</th><th class="l">Time</th><th>P</th><th>J</th><th class="hide-s">V</th><th class="hide-s">SG</th><th><span class="mv"></span></th></tr></thead>
+        <tbody>${rows.map((r) => {
+          const mv = S.modoTabela === 'atual' || r.mv === 0 ? '<span class="mv"></span>' : r.mv > 0 ? `<span class="mv up">▲${r.mv}</span>` : `<span class="mv dn">▼${-r.mv}</span>`;
+          return `<tr class="${r.pos >= 17 ? 'z' : ''}${r.pos === 17 ? ' z1' : ''}${r.pos <= 3 ? ' top' : ''}">
+            <td class="pos num">${r.pos}</td>
+            <td class="l"><span class="tt">${kit(r.s, 24)}${esc(nome(r.s))}${r.pos === 1 && r.s === 'FLA' ? '<span class="badge c">Campeão</span>' : ''}${JA_CAIRAM.includes(r.s) ? '<span class="badge b">Rebaixado</span>' : ''}</span></td>
+            <td class="p num">${r.p}</td><td class="num">${r.j}</td>
+            <td class="num hide-s">${r.v ?? '–'}</td><td class="num hide-s">${r.sg == null ? '–' : (r.sg > 0 ? '+' : '') + r.sg}</td>
+            <td>${mv}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+      <aside class="aside">
+        <div class="seg" role="group" aria-label="Fonte da tabela">${b('meus', 'Meus palpites')}${real ? b('real', 'Placares reais') : ''}${b('atual', 'Antes da rodada')}</div>
+        <p class="finding">${finding}</p>
+        <p class="note" style="margin:0">${sub}</p>
+        <div class="legend">
+          <span><i style="background:var(--red-tint);box-shadow:inset 3px 0 0 var(--red)"></i>Zona de rebaixamento, 4 times</span>
+          <span><i style="background:var(--yellow)"></i>Flamengo já é campeão</span>
+          <span>Desempate: vitórias, depois saldo de gols. Onde esses números não foram confirmados, vale a ordem atual.</span>
+        </div>
+      </aside>
+    </div>`;
 }
 
 /* ── Render: ranking ─────────────────────────────────────────────────────── */
 function renderRanking() {
-  const ligaAtual = S.ligas.find((l) => l.codigo === S.rkLiga);
+  const liga = S.ligas.find((l) => l.codigo === S.rkLiga);
   const segs = [`<button type="button" data-liga="" aria-pressed="${!S.rkLiga}">Geral</button>`]
     .concat(S.ligas.map((l) => `<button type="button" data-liga="${esc(l.codigo)}" aria-pressed="${S.rkLiga === l.codigo}">${esc(l.nome)}</button>`)).join('');
   let corpo;
-  if (S.ranking == null) corpo = '<div class="empty">Carregando ranking…</div>';
-  else if (!S.ranking.length) corpo = `<div class="empty"><b>Ninguém pontuou ainda</b>${S.me ? 'Chame os amigos e acompanhe aqui a partir das 21h30.' : 'Escolha um apelido e entre no ranking.'}</div>`;
+  if (S.ranking == null) corpo = '<div class="empty"><p>Carregando…</p></div>';
+  else if (!S.ranking.length) corpo = `<div class="empty"><b>${liga ? 'Liga criada' : 'O ranking começa às 21h30'}</b><p>${S.me ? (liga ? 'Copie o convite abaixo e mande no grupo.' : 'Os pontos aparecem aqui conforme os placares entram.') : 'Escolha um apelido para entrar no ranking.'}</p></div>`;
   else {
     let pos = 0, ant = null;
-    corpo = `<div class="tblwrap"><table class="rk"><thead><tr><th>#</th><th>Jogador</th><th>Pts</th><th>Exatos</th><th class="hide-s">Acertos</th></tr></thead><tbody>${
-      S.ranking.map((r, i) => { const chave = `${r.pontos}-${r.exatos}-${r.acertos}`; if (chave !== ant) pos = i + 1; ant = chave;
-        const eu = S.me && r.jogador_id === S.me.id;
-        return `<tr class="${eu ? 'eu' : ''}"><td class="pos">${pos}</td><td>${esc(r.apelido)}${eu ? ' <span class="small">(você)</span>' : ''}</td><td class="pts num">${r.pontos}</td><td class="num">${r.exatos}</td><td class="num hide-s">${r.acertos}</td></tr>`; }).join('')
-    }</tbody></table></div>`;
+    corpo = `<ol class="lb">${S.ranking.map((r, i) => {
+      const ch = `${r.pontos}-${r.exatos}-${r.acertos}`; if (ch !== ant) pos = i + 1; ant = ch;
+      const eu = S.me && r.jogador_id === S.me.id;
+      return `<li class="${eu ? 'me' : ''}${pos <= 3 ? ' podium' : ''}">
+        <span class="rk num">${pos}</span>
+        <span class="nm">${esc(r.apelido)}${eu ? ' <span class="sub" style="display:inline">· você</span>' : ''}<span class="sub">${r.exatos} ${r.exatos === 1 ? 'placar exato' : 'placares exatos'} · ${r.acertos} ${r.acertos === 1 ? 'acerto' : 'acertos'}</span></span>
+        <span class="sc num">${r.pontos}<small>pts</small></span></li>`;
+    }).join('')}</ol>`;
   }
   const link = (c) => `${location.origin}${location.pathname}?liga=${encodeURIComponent(c)}`;
   const conta = S.me ? `
-      <div class="panel">
-        <h3>${esc(S.me.apelido)}</h3>
-        <p>Seus palpites estão salvos neste aparelho. Para jogar em outro, use sua chave de acesso. Guarde-a com você e não compartilhe.</p>
-        <div class="row"><button class="btn ghost" type="button" data-do="chave">Mostrar minha chave</button><button class="linkbtn" type="button" data-do="sair">Sair deste aparelho</button></div>
-        <div id="chaveBox"></div>
-      </div>` : `
-      <div class="panel">
-        <h3>Entre no ranking</h3>
-        <p>Escolha um apelido. Não pedimos e-mail nem senha.</p>
-        <button class="btn" type="button" data-do="entrar">Escolher apelido</button>
-      </div>`;
+    <div class="box">
+      <h3>${esc(S.me.apelido)}</h3>
+      <p>Para jogar em outro aparelho, use sua chave de acesso. Ela funciona como uma senha: não mande para ninguém.</p>
+      <div class="inline" style="justify-content:space-between;align-items:center"><button class="btn q" type="button" data-do="chave">Mostrar chave</button><button class="link" type="button" data-do="sair">Sair deste aparelho</button></div>
+      <div id="chaveBox"></div>
+    </div>` : `
+    <div class="box">
+      <h3>Entre no ranking</h3>
+      <p>Só um apelido. Sem e-mail e sem senha.</p>
+      <button class="btn y" type="button" data-do="entrar">Escolher apelido</button>
+    </div>`;
   $('#v-ranking').innerHTML = `
-    <div class="sec-head"><h2>${ligaAtual ? esc(ligaAtual.nome) : 'Ranking geral'}</h2>${S.ligas.length ? `<div class="seg" role="group" aria-label="Liga">${segs}</div>` : ''}</div>
-    <div class="cols">
-      <div>${corpo}
-        ${ligaAtual ? `<div class="codebox"><div><div class="small">Código da liga</div><code>${esc(ligaAtual.codigo)}</code></div><button class="btn ghost" type="button" data-copy="${esc(link(ligaAtual.codigo))}">Copiar convite</button></div>` : ''}
-        <p class="note">Os pontos entram assim que o placar de cada jogo é lançado, inclusive durante a partida.</p>
-      </div>
+    <div class="head"><h2>${liga ? esc(liga.nome) : 'Ranking'}</h2>${S.ligas.length ? `<div class="seg" role="group" aria-label="Liga">${segs}</div>` : ''}</div>
+    <div class="two">
       <div>
-        ${conta}
-        <div class="panel">
-          <h3>Liga com os amigos</h3>
-          <p>Crie uma liga e mande o convite no grupo. Cada um entra com o próprio apelido.</p>
-          <form id="fLiga" class="row"><input class="inp" id="ligaNome" maxlength="40" placeholder="Ex.: Pelada de quinta" autocomplete="off"><button class="btn dark" type="submit">Criar</button></form>
-          <form id="fEntrar" class="row" style="margin-top:10px"><input class="inp" id="ligaCod" maxlength="6" placeholder="Código, ex.: K7QF2M" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost" type="submit">Entrar</button></form>
-          <div class="msg" id="ligaMsg"></div>
-        </div>
+        ${corpo}
+        ${liga ? `<div class="invite"><div><div class="lbl">Código da liga</div><code>${esc(liga.codigo)}</code></div><button class="btn" type="button" data-copy="${esc(link(liga.codigo))}">Copiar convite</button></div>` : ''}
+        <p class="note">Os pontos entram assim que cada placar é lançado, inclusive durante o jogo.</p>
       </div>
+      <aside class="aside" style="top:76px">
+        ${conta}
+        <div class="box">
+          <h3>Liga com os amigos</h3>
+          <p>Crie uma liga, mande o convite no grupo e acompanhe só quem importa.</p>
+          <form id="fLiga" class="stack"><input class="inp" id="ligaNome" maxlength="40" placeholder="Nome, ex.: Pelada de quinta" autocomplete="off"><button class="btn" type="submit">Criar liga</button></form>
+          <form id="fEntrar" class="inline" style="margin-top:14px"><input class="inp code" id="ligaCod" maxlength="6" placeholder="CÓDIGO" autocomplete="off" aria-label="Código da liga"><button class="btn q" type="submit">Entrar</button></form>
+          <p class="msg" id="ligaMsg"></p>
+        </div>
+      </aside>
     </div>`;
 }
 
@@ -379,58 +456,59 @@ function renderRanking() {
 function renderAdmin() {
   const el = $('#v-admin');
   if (!S.admin) {
-    el.innerHTML = `<div class="sec-head"><h2>Lançar placares</h2></div>
-      <form id="fAdmin" class="panel" style="max-width:480px"><h3>Chave de admin</h3><p>Só quem organiza o jogo lança os placares.</p>
-      <div class="row"><input class="inp" id="admKey" type="password" autocomplete="off"><button class="btn dark">Entrar</button></div><div class="msg" id="admMsg"></div></form>`;
+    el.innerHTML = `<div class="head"><h2>Placares</h2></div>
+      <form id="fAdmin" class="box" style="max-width:460px;margin-top:18px"><h3>Chave de admin</h3><p>Só quem organiza o jogo lança os placares.</p>
+      <div class="inline"><input class="inp" id="admKey" type="password" autocomplete="current-password" aria-label="Chave de admin"><button class="btn">Entrar</button></div><p class="msg" id="admMsg"></p></form>`;
     return;
   }
-  el.innerHTML = `<div class="sec-head"><h2>Lançar placares</h2><button class="linkbtn" type="button" data-do="admsair">Sair do admin</button></div>
-    <div class="grid">${S.jogos.map((j) => `
-      <form class="jogo fRes" data-id="${j.id}">
-        <div class="jhead"><span>${esc(nome(j.m))} × ${esc(nome(j.v))}</span><span>${esc(j.status)}</span></div>
-        <div class="row" style="align-items:center">
-          <input class="inp num" name="m" type="number" min="0" max="30" inputmode="numeric" value="${j.gm ?? ''}" style="width:80px;flex:0 0 80px" aria-label="Gols ${esc(nome(j.m))}">
+  el.innerHTML = `<div class="head"><h2>Placares</h2><button class="link" type="button" data-do="admsair">Sair do admin</button></div>
+    <div class="adm" style="margin-top:18px">${S.jogos.map((j) => `
+      <form class="fRes" data-id="${j.id}">
+        <div class="tt">${kit(j.m, 24)} ${esc(nome(j.m))} × ${esc(nome(j.v))} ${kit(j.v, 24)}</div>
+        <div class="inputs">
+          <input class="inp num" name="m" type="number" min="0" max="30" inputmode="numeric" value="${j.gm ?? ''}" aria-label="Gols ${esc(nome(j.m))}">
           <span>×</span>
-          <input class="inp num" name="v" type="number" min="0" max="30" inputmode="numeric" value="${j.gv ?? ''}" style="width:80px;flex:0 0 80px" aria-label="Gols ${esc(nome(j.v))}">
-          <select class="inp" name="st" style="flex:1 1 130px">${['agendado', 'ao_vivo', 'encerrado'].map((s) => `<option value="${s}"${j.status === s ? ' selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}</select>
-          <button class="btn dark">Salvar</button>
+          <input class="inp num" name="v" type="number" min="0" max="30" inputmode="numeric" value="${j.gv ?? ''}" aria-label="Gols ${esc(nome(j.v))}">
+          <select class="inp" name="st" aria-label="Situação">${[['agendado', 'Agendado'], ['ao_vivo', 'Ao vivo'], ['encerrado', 'Encerrado']].map(([v, t]) => `<option value="${v}"${j.status === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+          <button class="btn">Salvar</button>
         </div>
-        <div class="msg"></div>
+        <p class="msg" style="grid-column:1/-1;margin:0"></p>
       </form>`).join('')}</div>`;
 }
 
-/* ── Navegação ───────────────────────────────────────────────────────────── */
+/* ── Navegação e render geral ────────────────────────────────────────────── */
 function setTab(t, push = true) {
   S.tab = t;
   ['palpites', 'tabela', 'ranking', 'admin'].forEach((k) => { $('#v-' + k).hidden = k !== t; const b = $('#t-' + k); if (b) b.setAttribute('aria-selected', String(k === t)); });
-  if (push) { const h = t === 'palpites' ? '' : '#' + t; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h); }
+  if (push) { const h = t === 'palpites' ? '' : '#' + t; history.replaceState(null, '', location.pathname + location.search + h); }
   render();
   if (t === 'ranking') carregarRanking();
 }
 function render() {
-  renderCut();
   if (S.tab === 'palpites') renderPalpites();
   if (S.tab === 'tabela') renderTabela();
   if (S.tab === 'ranking') renderRanking();
   if (S.tab === 'admin') renderAdmin();
-  renderSaveBar();
-  const me = $('#meBtn');
-  me.innerHTML = S.me ? `Jogando como <b>${esc(S.me.apelido)}</b>` : '';
+  renderDock();
+  drawLadder();
+  const who = $('#who');
+  who.hidden = !S.me;
+  if (S.me) who.innerHTML = `<span class="avatar" aria-hidden="true">${esc(S.me.apelido.trim().charAt(0).toUpperCase())}</span><b>${esc(S.me.apelido)}</b>`;
 }
 
 /* ── Relógio ─────────────────────────────────────────────────────────────── */
 function tick() {
   const ini = Math.min(...S.jogos.map((j) => Date.parse(j.inicio)));
   const ms = ini - now();
-  const el = $('#clock'), txt = $('#clockTxt');
-  const todosFim = S.jogos.every((j) => j.status === 'encerrado');
-  el.classList.toggle('live', ms <= 0 && !todosFim);
-  if (todosFim) txt.textContent = 'Rodada encerrada';
-  else if (ms <= 0) txt.textContent = 'Bola rolando · palpites fechados';
-  else {
-    const h = Math.floor(ms / 3.6e6), m = Math.floor((ms % 3.6e6) / 6e4);
-    txt.textContent = h >= 24 ? 'Palpites fecham quarta, 21h30' : `Palpites fecham em ${h ? h + 'h ' : ''}${m}min`;
-  }
+  const box = $('#countdown'), lbl = $('#cdLabel'), dg = $('#cdDigits');
+  const fim = S.jogos.every((j) => j.status === 'encerrado');
+  box.classList.toggle('live', ms <= 0);
+  if (fim) { lbl.textContent = 'Rodada encerrada. Confira o ranking.'; dg.innerHTML = ''; return; }
+  if (ms <= 0) { lbl.innerHTML = '<span class="livedot"></span>Bola rolando. Palpites fechados.'; dg.innerHTML = ''; return; }
+  const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4);
+  const flaps = (n) => String(n).padStart(2, '0').split('').map((c) => `<span class="f num">${c}</span>`).join('');
+  lbl.textContent = 'Palpites fecham em';
+  dg.innerHTML = (d ? flaps(d) + '<span class="u">d</span>' : '') + flaps(h) + '<span class="u">h</span>' + flaps(m) + '<span class="u">min</span>';
 }
 
 /* ── Ações ───────────────────────────────────────────────────────────────── */
@@ -438,59 +516,72 @@ let saveTimer = null;
 function mudarPlacar(id, lado, delta) {
   const j = S.jogos.find((x) => x.id === id);
   if (!j || travado(j)) return;
-  const k = S.picks[id] ? [...S.picks[id]] : [0, 0];
-  if (S.picks[id] || delta > 0) k[lado] = Math.max(0, Math.min(20, k[lado] + delta));
+  const tinha = !!S.picks[id];
+  const k = tinha ? [...S.picks[id]] : [0, 0];
+  if (tinha || delta > 0) k[lado] = Math.max(0, Math.min(20, k[lado] + delta));
+  if (tinha && k[0] === S.picks[id][0] && k[1] === S.picks[id][1]) return;
   S.picks[id] = k;
   ls.set('pr_picks', S.picks);
-  S.dirty.add(id);
+  S.dirty.add(id); ls.set('pr_dirty', [...S.dirty]);
   S.saveErr = '';
-  const card = document.querySelector(`.jogo[data-id="${id}"]`);
-  if (card) card.outerHTML = cardJogo(j);
-  renderSaveBar();
-  renderCut();
-  if (S.me) { clearTimeout(saveTimer); saveTimer = setTimeout(salvar, 900); }
+  const card = document.querySelector(`.fx[data-id="${id}"]`);
+  if (card) {
+    const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null;
+    card.outerHTML = fixture(j, lado);
+    if (foco) { const b = document.querySelector(`.fx[data-id="${id}"] button[data-act="${foco}"][data-s="${lado}"]`); if (b) b.focus({ preventScroll: true }); }
+  }
+  renderDock();
+  drawLadder();
+  if (S.me) { clearTimeout(saveTimer); saveTimer = setTimeout(salvar, 800); }
 }
 
 async function salvar() {
   if (!S.me || !S.dirty.size || S.saving) return;
-  const ids = [...S.dirty];
-  S.saving = true; renderSaveBar();
+  const ids = [...S.dirty].filter((id) => S.picks[id]);
+  S.saving = true; renderDock();
   try {
-    await API.salvar(S.me.token, ids.map((id) => ({ jogo: id, m: S.picks[id][0], v: S.picks[id][1] })));
+    await API.salvar(S.me.token, ids.map((id) => ({ jogo: +id, m: S.picks[id][0], v: S.picks[id][1] })));
     ids.forEach((id) => S.dirty.delete(id));
     S.savedAt = Date.now();
     ls.set('pr_dirty', [...S.dirty]);
   } catch (e) {
-    S.saveErr = msgErro(e) === ERROS.sessao_invalida ? 'sessão expirou, entre de novo' : 'sem conexão, tentando de novo';
-    if (!S.saveErr.startsWith('sessão')) setTimeout(salvar, 8000);
+    const inval = msgErro(e) === ERROS.sessao_invalida;
+    S.saveErr = inval ? 'sessão inválida, entre de novo' : 'sem conexão, tentando de novo';
+    if (!inval) setTimeout(salvar, 8000);
   } finally {
-    S.saving = false; renderSaveBar();
+    S.saving = false; renderDock();
   }
 }
 
-function abrirModal(html) { const m = $('#modal'); m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; const i = m.querySelector('input'); if (i) setTimeout(() => i.focus(), 30); }
-function fecharModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; }
+let ultimoFoco = null;
+function abrirModal(html) {
+  ultimoFoco = document.activeElement;
+  const m = $('#modal');
+  m.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">${html}</div>`;
+  m.hidden = false;
+  const i = m.querySelector('input') || m.querySelector('button');
+  if (i) setTimeout(() => i.focus(), 30);
+}
+function fecharModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus({ preventScroll: true }); }
 
-function modalEntrar(modo = 'novo') {
-  if (modo === 'chave') {
-    abrirModal(`<h3>Entrar com chave</h3><p>Cole a chave de acesso que aparece em “Mostrar minha chave” no outro aparelho.</p>
-      <form id="fChave"><input class="inp" id="chaveIn" autocomplete="off" spellcheck="false" placeholder="Sua chave de acesso">
-      <div class="msg err" id="mMsg"></div>
-      <div class="acts"><button class="linkbtn" type="button" data-do="modal-novo">Criar apelido novo</button><span class="row"><button class="btn ghost" type="button" data-do="fechar">Cancelar</button><button class="btn">Entrar</button></span></div></form>`);
-    return;
-  }
-  abrirModal(`<h3>Como você quer aparecer?</h3><p>Esse apelido aparece no ranking para todo mundo.</p>
-    <form id="fApelido"><input class="inp" id="apelidoIn" maxlength="20" autocomplete="nickname" placeholder="Ex.: Zé do Grêmio">
-    <div class="msg err" id="mMsg"></div>
-    <div class="acts"><button class="linkbtn" type="button" data-do="modal-chave">Já jogo em outro aparelho</button><span class="row"><button class="btn ghost" type="button" data-do="fechar">Cancelar</button><button class="btn">Entrar</button></span></div></form>`);
+function modalApelido(titulo = 'Como você quer aparecer?', texto = 'O apelido aparece no ranking para todo mundo. Sem e-mail e sem senha.', cta = 'Entrar') {
+  abrirModal(`<h3 id="dlgT">${esc(titulo)}</h3><p>${esc(texto)}</p>
+    <form id="fApelido"><input class="inp" id="apelidoIn" maxlength="20" autocomplete="nickname" placeholder="Ex.: Zé do Grêmio" aria-label="Apelido">
+    <p class="msg err" id="mMsg"></p>
+    <div class="acts"><button class="link" type="button" data-do="modal-chave">Já jogo em outro aparelho</button><span class="inline"><button class="btn q" type="button" data-do="fechar">Agora não</button><button class="btn">${esc(cta)}</button></span></div></form>`);
+}
+function modalChave() {
+  abrirModal(`<h3 id="dlgT">Entrar com chave</h3><p>No outro aparelho, abra Ranking e toque em “Mostrar chave”.</p>
+    <form id="fChave"><input class="inp" id="chaveIn" autocomplete="off" spellcheck="false" placeholder="Cole sua chave" aria-label="Chave de acesso">
+    <p class="msg err" id="mMsg"></p>
+    <div class="acts"><button class="link" type="button" data-do="modal-novo">Criar apelido novo</button><span class="inline"><button class="btn q" type="button" data-do="fechar">Cancelar</button><button class="btn">Entrar</button></span></div></form>`);
 }
 
 async function aposEntrar(me) {
   S.me = me; ls.set('pr_me', me);
-  // traz palpites já salvos no servidor e envia os deste aparelho
   try {
     const srv = await API.meus(me.token);
-    srv.forEach((p) => { if (!S.picks[p.jogo_id]) S.picks[p.jogo_id] = [p.gols_m, p.gols_v]; });
+    (srv || []).forEach((p) => { if (!S.picks[p.jogo_id]) S.picks[p.jogo_id] = [p.gols_m, p.gols_v]; });
   } catch {}
   Object.keys(S.picks).forEach((id) => { const j = S.jogos.find((x) => x.id === +id); if (j && !travado(j)) S.dirty.add(+id); });
   ls.set('pr_picks', S.picks);
@@ -507,104 +598,104 @@ async function entrarLigaPendente() {
   try { const l = await API.entrarLiga(S.me.token, c); S.rkLiga = l.codigo; ls.set('pr_rk_liga', l.codigo); } catch {}
   ls.del('pr_liga_pendente');
 }
-
 async function carregarLigas() {
   if (!S.me) { S.ligas = []; return; }
-  try { S.ligas = await API.minhasLigas(S.me.token); } catch { S.ligas = []; }
+  try { S.ligas = (await API.minhasLigas(S.me.token)) || []; } catch { S.ligas = []; }
   if (S.rkLiga && !S.ligas.some((l) => l.codigo === S.rkLiga)) S.rkLiga = '';
 }
-
 async function carregarRanking() {
-  try { S.ranking = await API.ranking(S.rkLiga || null); } catch { if (S.ranking == null) S.ranking = []; }
+  try { S.ranking = (await API.ranking(S.rkLiga || null)) || []; } catch { if (S.ranking == null) S.ranking = []; }
   if (S.tab === 'ranking') renderRanking();
 }
-
 async function carregarJogos() {
-  try {
-    const js = await API.jogos();
-    if (js && js.length) S.jogos = js;
-  } catch {}
+  try { const js = await API.jogos(); if (js && js.length) S.jogos = js; } catch {}
   try { const r = await API.resumo(); S.resumo = Object.fromEntries((r || []).map((x) => [x.jogo_id, x])); } catch {}
 }
 
 function copiar(texto, btn) {
   const ok = () => { const t = btn.textContent; btn.textContent = 'Copiado'; setTimeout(() => { btn.textContent = t; }, 1600); };
-  if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok, () => prompt('Copie o link:', texto));
-  else prompt('Copie o link:', texto);
+  const falha = () => { const box = btn.closest('.invite, .box'); if (box && !box.querySelector('.key.fallback')) box.insertAdjacentHTML('beforeend', `<div class="key fallback">${esc(texto)}</div>`); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, falha);
+  else falha();
 }
 
 /* ── Eventos ─────────────────────────────────────────────────────────────── */
-document.addEventListener('click', async (ev) => {
+document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button');
   if (!t) { if (ev.target.id === 'modal') fecharModal(); return; }
+  if (t.id === 'dockBtn') {
+    const d = t.dataset.do;
+    if (d === 'entrar') return modalApelido();
+    return setTab(d === 'ranking' ? 'ranking' : 'palpites');
+  }
   if (t.dataset.tab) return setTab(t.dataset.tab);
   if (t.dataset.act) return mudarPlacar(+t.dataset.j, +t.dataset.s, t.dataset.act === 'inc' ? 1 : -1);
   if (t.dataset.modo) { S.modoTabela = t.dataset.modo; return renderTabela(); }
   if (t.dataset.liga !== undefined) { S.rkLiga = t.dataset.liga; ls.set('pr_rk_liga', S.rkLiga); S.ranking = null; renderRanking(); return carregarRanking(); }
   if (t.dataset.copy) return copiar(t.dataset.copy, t);
   switch (t.dataset.do) {
-    case 'entrar': return modalEntrar('novo');
-    case 'modal-chave': return modalEntrar('chave');
-    case 'modal-novo': return modalEntrar('novo');
+    case 'entrar': return modalApelido();
+    case 'modal-chave': return modalChave();
+    case 'modal-novo': return modalApelido();
     case 'fechar': return fecharModal();
-    case 'salvar': clearTimeout(saveTimer); return salvar();
-    case 'ranking': return setTab('ranking');
     case 'chave': {
       const box = $('#chaveBox');
-      box.innerHTML = `<div class="codebox"><code style="font-size:15px;letter-spacing:0;overflow-wrap:anywhere">${esc(S.me.token)}</code><button class="btn ghost" type="button" data-copy="${esc(S.me.token)}">Copiar</button></div>`;
+      box.innerHTML = `<div class="key">${esc(S.me.token)}</div><div class="inline" style="margin-top:8px"><button class="btn q" type="button" data-copy="${esc(S.me.token)}">Copiar chave</button></div>`;
       return;
     }
     case 'sair':
-      abrirModal(`<h3>Sair deste aparelho?</h3><p>Sem sua chave de acesso, não dá para voltar a esse apelido. Copie a chave antes de sair.</p>
-        <div class="acts"><span></span><span class="row"><button class="btn ghost" type="button" data-do="fechar">Cancelar</button><button class="btn" type="button" data-do="sair-ok">Sair</button></span></div>`);
-      return;
+      return abrirModal(`<h3 id="dlgT">Sair deste aparelho?</h3><p>Sem a sua chave de acesso, não dá para voltar a esse apelido. Copie a chave antes.</p>
+        <div class="acts"><span></span><span class="inline"><button class="btn q" type="button" data-do="fechar">Cancelar</button><button class="btn" type="button" data-do="sair-ok">Sair</button></span></div>`);
     case 'sair-ok':
-      S.me = null; ls.del('pr_me'); S.ligas = []; S.rkLiga = ''; fecharModal(); S.ranking = null; render(); return carregarRanking();
+      S.me = null; ls.del('pr_me'); ls.del('pr_dirty'); S.dirty.clear(); S.ligas = []; S.rkLiga = ''; fecharModal(); S.ranking = null; render(); return carregarRanking();
     case 'admsair':
       S.admin = ''; try { sessionStorage.removeItem('pr_admin'); } catch {} return renderAdmin();
   }
 });
-$('#saveBtn').addEventListener('click', (e) => { const d = e.currentTarget.dataset.do; if (d === 'entrar') modalEntrar('novo'); else if (d === 'ranking') setTab('ranking'); else { clearTimeout(saveTimer); salvar(); } });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').hidden) fecharModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#modal').hidden) return fecharModal();
+  const b = e.target.closest && e.target.closest('.dial button');
+  if (b && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); mudarPlacar(+b.dataset.j, +b.dataset.s, e.key === 'ArrowUp' ? 1 : -1); }
+});
 
 document.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = ev.target;
   const btn = f.querySelector('button:not([type=button])');
-  const setMsg = (sel, txt, ok) => { const m = f.querySelector(sel) || $(sel); if (m) { m.textContent = txt; m.className = 'msg ' + (ok ? 'ok' : 'err'); } };
+  const alvo = f.id === 'fLiga' || f.id === 'fEntrar' ? $('#ligaMsg') : f.id === 'fAdmin' ? $('#admMsg') : f.classList.contains('fRes') ? f.querySelector('.msg') : $('#mMsg');
+  const msg = (txt, ok) => { if (alvo) { alvo.textContent = txt; alvo.className = 'msg ' + (ok ? 'ok' : 'err'); } };
   if (btn) btn.disabled = true;
   try {
     if (f.id === 'fApelido') {
-      const me = await API.criar($('#apelidoIn').value);
-      await aposEntrar(me);
+      await aposEntrar(await API.criar($('#apelidoIn').value));
     } else if (f.id === 'fChave') {
       const tok = $('#chaveIn').value.trim();
       const r = await API.entrarChave(tok);
       await aposEntrar({ id: r.id, apelido: r.apelido, token: tok });
     } else if (f.id === 'fLiga' || f.id === 'fEntrar') {
-      if (!S.me) { if (btn) btn.disabled = false; return modalEntrar('novo'); }
+      if (!S.me) { if (btn) btn.disabled = false; return modalApelido(); }
       const l = f.id === 'fLiga' ? await API.criarLiga(S.me.token, $('#ligaNome').value) : await API.entrarLiga(S.me.token, $('#ligaCod').value);
       S.rkLiga = l.codigo; ls.set('pr_rk_liga', l.codigo);
-      await carregarLigas(); S.ranking = null; renderRanking(); carregarRanking();
-      setMsg('#ligaMsg', f.id === 'fLiga' ? 'Liga criada. Copie o convite e mande no grupo.' : `Você entrou em ${l.nome}.`, true);
+      await carregarLigas(); S.ranking = null; renderRanking(); await carregarRanking();
+      const m = $('#ligaMsg'); if (m) { m.textContent = f.id === 'fLiga' ? 'Liga criada. Copie o convite e mande no grupo.' : `Você entrou na liga ${l.nome}.`; m.className = 'msg ok'; }
+      return;
     } else if (f.id === 'fAdmin') {
       const k = $('#admKey').value;
       if (await API.checarAdmin(k)) { S.admin = k; try { sessionStorage.setItem('pr_admin', k); } catch {} renderAdmin(); }
-      else setMsg('#admMsg', ERROS.chave_invalida);
+      else msg(ERROS.chave_invalida);
     } else if (f.classList.contains('fRes')) {
       const id = +f.dataset.id;
       const m = f.elements.m.value === '' ? null : +f.elements.m.value;
       const v = f.elements.v.value === '' ? null : +f.elements.v.value;
       const st = f.elements.st.value;
-      if (st !== 'agendado' && (m == null || v == null)) throw new Error('Preencha os dois placares.');
+      if (st !== 'agendado' && (m == null || v == null)) throw new Error('placar_incompleto');
       await API.resultado(S.admin, id, m, v, st);
       await carregarJogos();
-      setMsg('.msg', 'Salvo.', true);
-      renderCut();
+      msg('Salvo.', true);
+      drawLadder();
     }
   } catch (e) {
-    const txt = e.message === 'Preencha os dois placares.' ? e.message : msgErro(e);
-    setMsg(f.id === 'fLiga' || f.id === 'fEntrar' ? '#ligaMsg' : f.id === 'fAdmin' ? '#admMsg' : f.classList.contains('fRes') ? '.msg' : '#mMsg', txt);
+    msg(String(e && e.message).includes('placar_incompleto') ? 'Preencha os dois placares.' : msgErro(e));
   } finally {
     if (btn && document.contains(btn)) btn.disabled = false;
   }
@@ -621,34 +712,32 @@ async function atualizar() {
   if (S.tab === 'palpites') renderPalpites();
   else if (S.tab === 'tabela') renderTabela();
   else if (S.tab === 'ranking') carregarRanking();
-  renderCut();
+  renderDock();
+  drawLadder();
 }
 
 async function iniciar() {
-  S.dirty = new Set(ls.get('pr_dirty', []));
+  S.dirty = new Set(ls.get('pr_dirty', []).map(Number).filter((id) => S.picks[id]));
   const ligaUrl = (params.get('liga') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const h = location.hash.slice(1);
+  ladderRO = new ResizeObserver(() => drawLadder());
+  ladderRO.observe($('#ladder'));
   setTab(['tabela', 'ranking', 'admin'].includes(h) ? h : 'palpites', false);
   tick();
   await carregarJogos();
-  if (S.me) { await carregarLigas(); }
+  if (S.me) await carregarLigas();
   if (ligaUrl && REMOTO) {
     ls.set('pr_liga_pendente', ligaUrl);
     history.replaceState(null, '', location.pathname + location.hash);
     if (S.me) { await entrarLigaPendente(); await carregarLigas(); setTab('ranking'); }
     else {
       let l = null; try { l = await API.verLiga(ligaUrl); } catch {}
-      if (l) {
-        abrirModal(`<h3>Convite: ${esc(l.nome)}</h3><p>${l.membros} ${l.membros === 1 ? 'pessoa já está' : 'pessoas já estão'} nessa liga. Escolha seu apelido para entrar e dar seus palpites.</p>
-          <form id="fApelido"><input class="inp" id="apelidoIn" maxlength="20" autocomplete="nickname" placeholder="Ex.: Zé do Grêmio">
-          <div class="msg err" id="mMsg"></div>
-          <div class="acts"><button class="linkbtn" type="button" data-do="modal-chave">Já jogo em outro aparelho</button><span class="row"><button class="btn ghost" type="button" data-do="fechar">Depois</button><button class="btn">Entrar na liga</button></span></div></form>`);
-      }
+      if (l) modalApelido(`Liga ${l.nome}`, `${l.membros} ${l.membros === 1 ? 'pessoa já está' : 'pessoas já estão'} nessa liga. Escolha um apelido para entrar e palpitar.`, 'Entrar na liga');
     }
   }
   render();
   if (S.me && S.dirty.size) salvar();
-  setInterval(tick, 20000);
+  setInterval(tick, 15000);
   setInterval(() => { if (!document.hidden && (algumTravado() || S.tab !== 'palpites')) atualizar(); }, 30000);
 }
 

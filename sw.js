@@ -1,7 +1,7 @@
 // Service worker: guarda o "casco" do app para abrir rápido e offline.
 // Dados (Supabase) sempre vêm da rede.
-const CACHE = 'palpite-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'vendor/supabase.js'];
+const CACHE = 'palpite-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'vendor/supabase.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
