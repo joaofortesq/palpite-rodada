@@ -479,7 +479,7 @@ function renderRanking() {
     </div>` : `
     <div class="box">
       <h3>Entre no ranking</h3>
-      <p>Só um apelido. Sem e-mail e sem senha.</p>
+      <p>Só um apelido. Sem e‑mail e sem senha.</p>
       <button class="btn y" type="button" data-do="entrar">Escolher apelido</button>
     </div>`;
   $('#v-ranking').innerHTML = `
@@ -620,7 +620,7 @@ function abrirModal(html) {
 }
 function fecharModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus({ preventScroll: true }); }
 
-function modalApelido(titulo = 'Como você quer aparecer?', texto = 'O apelido aparece no ranking para todo mundo. Sem e-mail e sem senha.', cta = 'Entrar') {
+function modalApelido(titulo = 'Como você quer aparecer?', texto = 'O apelido aparece no ranking para todo mundo. Sem e‑mail e sem senha.', cta = 'Entrar') {
   abrirModal(`<h3 id="dlgT">${esc(titulo)}</h3><p>${esc(texto)}</p>
     <form id="fApelido"><input class="inp" id="apelidoIn" maxlength="20" autocomplete="nickname" placeholder="Ex.: Zé do Grêmio" aria-label="Apelido">
     <p class="msg err" id="mMsg"></p>

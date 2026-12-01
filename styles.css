@@ -6,29 +6,32 @@
    LAYOUT board band (headline left, Z4 scale right); sticky tabs; fixture sheet in symmetric rows; dock with progress */
 
 :root{
-  color-scheme:light dark;
-  --paper:light-dark(#ffffff,#0d0e0b);
-  --ink:light-dark(#121310,#f1f0e8);
-  --ink2:light-dark(#62645c,#9d9e95);
-  --ink3:light-dark(#8d8f86,#6f7068);
-  --rule:light-dark(#e7e7e1,#23241f);
-  --rule2:light-dark(#cfd0c8,#3a3b34);
-  --tint:light-dark(#f5f5f1,#16170f);
+  color-scheme:light;
+  --paper-a:rgba(255,255,255,.94);
+  --me-a:rgba(255,214,10,.22);
+  --paper:#ffffff;
+  --ink:#121310;
+  --ink2:#62645c;
+  --ink3:#8d8f86;
+  --rule:#e7e7e1;
+  --rule2:#cfd0c8;
+  --tint:#f5f5f1;
   --board:#121310;
   --board2:#1c1d18;
   --chalk:#f4f2e9;
   --chalk2:#a9aa9f;
   --yellow:#ffd60a;
   --yellow-ink:#1a1600;
-  --red:light-dark(#d92d27,#ff5b52);
-  --red-tint:light-dark(#fdf0ef,#24100e);
-  --green:light-dark(#11804a,#47d085);
+  --red:#d92d27;
+  --red-tint:#fdf0ef;
+  --green:#11804a;
   --tile:#171814;
   --tile2:#22231e;
   --r:10px;
 }
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#0d0e0b;--ink:#f1f0e8;--ink2:#9d9e95;--ink3:#6f7068;--rule:#23241f;--rule2:#3a3b34;--tint:#16170f;--red:#ff5b52;--red-tint:#24100e;--green:#47d085;--paper-a:rgba(13,14,11,.94)}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#0d0e0b;--ink:#f1f0e8;--ink2:#9d9e95;--ink3:#6f7068;--rule:#23241f;--rule2:#3a3b34;--tint:#16170f;--red:#ff5b52;--red-tint:#24100e;--green:#47d085;--paper-a:rgba(13,14,11,.94)}
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
 
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -68,7 +71,7 @@ h1{margin:0;font-weight:850;font-stretch:62%;font-size:clamp(76px,11vw,148px);li
 .ladder-note{margin:4px 0 0;color:var(--chalk2);font-size:13px}
 
 /* ── Nav ─────────────────────────────────────────────────────── */
-.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
+.nav{position:sticky;top:0;z-index:20;background:var(--paper-a);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
 .nav-row{display:flex;align-items:center;gap:16px}
 .tabs{display:flex;gap:28px}
 .tab{position:relative;padding:17px 0 15px;font-weight:650;font-size:16px;color:var(--ink2);display:inline-flex;align-items:center;gap:8px}
@@ -188,7 +191,7 @@ tr.top td.pos{color:var(--ink)}
 .lb .sub{display:block;font-size:13px;color:var(--ink2);font-weight:400}
 .lb .sc{font-weight:850;font-stretch:62%;font-size:34px;line-height:1;text-align:right}
 .lb .sc small{display:block;font-size:12px;font-weight:600;font-stretch:100%;color:var(--ink2);margin-top:2px}
-.lb li.me{background:linear-gradient(90deg,color-mix(in srgb,var(--yellow) 22%,transparent),transparent 70%);box-shadow:inset 3px 0 0 var(--yellow)}
+.lb li.me{background:linear-gradient(90deg,var(--me-a),transparent 70%);box-shadow:inset 3px 0 0 var(--yellow)}
 .empty{padding:40px 0;border-top:2px solid var(--ink)}
 .empty b{display:block;font-weight:800;font-stretch:75%;font-size:26px;line-height:1.1;margin-bottom:6px}
 .empty p{margin:0;color:var(--ink2);max-width:28em}
@@ -219,7 +222,7 @@ tr.top td.pos{color:var(--ink)}
 .link:hover{text-decoration-color:var(--ink)}
 
 /* ── Dock ────────────────────────────────────────────────────── */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper-a);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
 .dock-row{display:flex;align-items:center;gap:20px;padding-block:12px}
 .dock-prog{flex:1;display:grid;gap:7px}
 .segs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-width:300px}
